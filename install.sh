@@ -10,7 +10,7 @@ usage() {
 Usage: ./install.sh [--packages] [-h|--help]
 
 Options:
-  --packages   Install apt packages from doc/packages.txt before linking dotfiles
+  --packages   Install apt packages from apt/packages.txt before linking dotfiles
   -h, --help   Show this help message
 EOF
 }
@@ -34,7 +34,7 @@ while (( $# > 0 )); do
 done
 
 install_packages() {
-    local pkg_file="$DOTFILES_DIR/doc/packages.txt"
+    local pkg_file="$DOTFILES_DIR/apt/packages.txt"
     local -a pkgs=()
     local line
 
@@ -97,7 +97,6 @@ link_file "$DOTFILES_DIR/bash/.bash_aliases" "$HOME/.bash_aliases"
 link_file "$DOTFILES_DIR/bash/.profile" "$HOME/.profile"
 link_file "$DOTFILES_DIR/git/.gitconfig" "$HOME/.gitconfig"
 link_file "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
-link_file "$DOTFILES_DIR/doc/packages.txt" "$HOME/doc/packages.txt"
 
 for script in "$DOTFILES_DIR"/bin/*; do
     [[ -f "$script" ]] || continue

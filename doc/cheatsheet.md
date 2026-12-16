@@ -34,7 +34,7 @@ Quick reference for custom scripts, aliases, and defaults configured in this rep
 - `rerere.enabled = true` — remembers and reuses repeated merge/rebase conflict resolutions.
 - Global ignore (`~/.config/git/ignore`): ignores `*.swp`, `*.swo`, `*~`, `.backup/`, `.DS_Store`, `Thumbs.db`.
 
-## Useful Installed Tools (`doc/packages.txt`)
+## Useful Installed Tools (`apt/packages.txt`)
 
 - `shellcheck <script>` — static analysis / linting for shell scripts
 - `shfmt -d <script>` / `shfmt -w <script>` — check or format shell scripts
