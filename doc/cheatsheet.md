@@ -17,6 +17,7 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 | `ctl git prune-gone` | `ctl git prune-gone [--fetch] [--delete]` | Lists (or with `--delete`, safely removes) local branches whose remote tracking branch is `[gone]`. |
 | `ctl git status` | `ctl git status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
 | `ctl sandbox` | `ctl sandbox [--tmp] [--ro] [--no-net] [--root] <preset\|image> [cmd...]` | Launches a disposable `--rm` Docker dev sandbox as your host UID:GID (`debian`, `ubuntu`, `alpine`, `python`, `node`, `go`, `rust`, `c`, or any image). |
+| `ctl sys banner` | `ctl sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`CTL_NO_BANNER=1` to mute). |
 | `ctl sys clean` | `ctl sys clean [--dry-run]` | Safe interactive cleanup companion to `ctl sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
 | `ctl sys health` | `ctl sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
 | `ctl sys port` | `ctl sys port [--kill] [port]` | Lists listening TCP/UDP ports or inspects (and with `--kill`, prompts to terminate) the process holding a specific port. |

@@ -170,3 +170,8 @@ complete -o default -F _ctl_complete ctl
 if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"
 fi
+
+# Startup banner on interactive top-level shells (mute via CTL_NO_BANNER=1 in ~/.bashrc.local)
+if [[ $- == *i* && "${SHLVL:-1}" -eq 1 && -z "${CTL_NO_BANNER:-}" ]] && command -v ctl >/dev/null 2>&1; then
+    ctl sys banner
+fi
