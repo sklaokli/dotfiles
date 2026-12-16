@@ -5,3 +5,11 @@
 	defaultBranch = main
 [core]
 	editor = vim
+[fetch]
+	prune = true
+[diff]
+	algorithm = histogram
+[merge]
+	conflictStyle = zdiff3
+[rerere]
+	enabled = true
