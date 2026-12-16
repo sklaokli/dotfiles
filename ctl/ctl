@@ -12,47 +12,97 @@ extract_desc() {
     awk '/^# desc:[[:space:]]*/ { sub(/^# desc:[[:space:]]*/, ""); print; exit }' "$file"
 }
 
-list_commands() {
-    local dir="$1"
-    local prefix="$2"
-    local entry name desc
-
-    for entry in "$dir"/*; do
-        [[ -e "$entry" ]] || continue
-        name="$(basename -- "$entry")"
-        [[ "$name" == .* ]] && continue
-
-        if [[ -d "$entry" ]]; then
-            list_commands "$entry" "${prefix} ${name}"
-        elif [[ -f "$entry" && -x "$entry" ]]; then
-            desc="$(extract_desc "$entry")"
-            if [[ -n "$desc" ]]; then
-                printf '  %-24s %s\n' "${prefix} ${name}" "$desc"
-            else
-                printf '  %s\n' "${prefix} ${name}"
-            fi
-        fi
-    done
+print_cmd_line() {
+    local label="$1"
+    local desc="$2"
+    if [[ -n "$desc" ]]; then
+        printf '  %s%-18s%s %s\n' "$C_BOLD" "$label" "$C_RESET" "$desc"
+    else
+        printf '  %s%s%s\n' "$C_BOLD" "$label" "$C_RESET"
+    fi
 }
 
 usage() {
     local dir="${1:-$CMD_DIR}"
     local prefix="${2:-$CLI_NAME}"
 
-    printf 'Usage: %s <command> [args...]\n\n' "$prefix"
-    printf 'Commands:\n'
-    list_commands "$dir" "$prefix"
-    printf '\nRun "%s <command> --help" for command-specific options.\n' "$prefix"
+    # shellcheck source=lib/style.sh
+    . "$CTL_DIR/lib/style.sh"
+
+    local entry name sub subname desc
+
+    if [[ "$dir" == "$CMD_DIR" ]]; then
+        print_header "$prefix" "personal CLI toolkit"
+        printf '  Usage: %s <command> [args...]\n' "$prefix"
+
+        local -a flat_cmds=()
+        local -a group_dirs=()
+        for entry in "$dir"/*; do
+            [[ -e "$entry" ]] || continue
+            name="$(basename -- "$entry")"
+            [[ "$name" == .* ]] && continue
+            if [[ -f "$entry" && -x "$entry" ]]; then
+                flat_cmds+=("$entry")
+            elif [[ -d "$entry" ]]; then
+                group_dirs+=("$entry")
+            fi
+        done
+
+        if (( ${#flat_cmds[@]} > 0 )); then
+            print_section "Utilities"
+            for entry in "${flat_cmds[@]}"; do
+                name="$(basename -- "$entry")"
+                desc="$(extract_desc "$entry")"
+                print_cmd_line "$name" "$desc"
+            done
+        fi
+
+        if (( ${#group_dirs[@]} > 0 )); then
+            print_section "Commands"
+            for entry in "${group_dirs[@]}"; do
+                name="$(basename -- "$entry")"
+                for sub in "$entry"/*; do
+                    [[ -f "$sub" && -x "$sub" ]] || continue
+                    subname="$(basename -- "$sub")"
+                    [[ "$subname" == .* ]] && continue
+                    desc="$(extract_desc "$sub")"
+                    print_cmd_line "${name} ${subname}" "$desc"
+                done
+            done
+        fi
+
+        printf '\n  %sRun "%s <command> --help" for options (e.g. %s sys --help).%s\n' \
+            "$C_DIM" "$prefix" "$prefix" "$C_RESET"
+    else
+        print_header "$prefix" "subcommands"
+        printf '  Usage: %s <action> [args...]\n' "$prefix"
+        print_section "Actions"
+        for entry in "$dir"/*; do
+            [[ -f "$entry" && -x "$entry" ]] || continue
+            name="$(basename -- "$entry")"
+            [[ "$name" == .* ]] && continue
+            desc="$(extract_desc "$entry")"
+            print_cmd_line "$name" "$desc"
+        done
+        printf '\n  %sRun "%s <action> --help" for options.%s\n' \
+            "$C_DIM" "$prefix" "$C_RESET"
+    fi
 }
 
+HELP_MODE=0
 if (( $# == 0 )); then
     usage
     exit 0
 fi
 
 case "$1" in
-    -h|--help|help)
-        shift || true
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    help)
+        HELP_MODE=1
+        shift
         if (( $# == 0 )); then
             usage
             exit 0
@@ -89,9 +139,12 @@ while (( $# > 0 )); do
         shift
         export CTL_DOTFILES_DIR="$DOTFILES_DIR"
         export CTL_CMD="${cur_prefix} ${token}"
+        if (( HELP_MODE )); then
+            exec "$candidate" --help
+        fi
         exec "$candidate" "$@"
     else
-        printf 'Unknown command: %s %s\n\n' "$cur_prefix" "$token" >&2
+        printf 'Unknown command: %s %s\n' "$cur_prefix" "$token" >&2
         usage "$cur_dir" "$cur_prefix" >&2
         exit 2
     fi

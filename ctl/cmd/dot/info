@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# desc: Show tracked apt packages, linked configs, overrides, and active settings
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl dot info}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+
+SHOW_EXTRA=0
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [--extra] [-h|--help]
+
+Show the live state of everything managed by dotfiles: tracked apt
+packages, linked configs, local override files, and effective settings.
+
+Options:
+  --extra           Also list manually installed apt tools not in packages.txt
+  -h, --help        Show this help message
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --extra)
+            SHOW_EXTRA=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+export LC_ALL=C
+
+# shellcheck source=../../lib/style.sh
+. "$DOTFILES_DIR/ctl/lib/style.sh"
+
+tilde='~'
+
+rel_home() {
+    if [[ "$1" == "$HOME"/* ]]; then
+        printf '%s/%s' "$tilde" "${1#"$HOME"/}"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+rel_repo() {
+    printf '%s' "${1#"$DOTFILES_DIR"/}"
+}
+
+check_config_link() {
+    local src="$1"
+    local dst="$2"
+    local dst_label src_label
+    dst_label="$(rel_home "$dst")"
+    src_label="$(rel_repo "$src")"
+
+    if [[ -L "$dst" && "$(readlink -- "$dst")" == "$src" ]]; then
+        print_row "${dst_label} -> ${src_label} (on)" "ok"
+    elif [[ -e "$dst" || -L "$dst" ]]; then
+        print_row "${dst_label} (not linked to dotfiles)" "warn"
+    else
+        print_row "${dst_label} (off / missing)" "warn"
+    fi
+}
+
+print_header "Dotfiles Inventory" "$(rel_home "$DOTFILES_DIR")"
+
+# -----------------------------------------------------------------------------
+# 1. Tracked APT Packages
+# -----------------------------------------------------------------------------
+print_section "Tracked Packages (config/apt/packages.txt)"
+
+pkg_file="$DOTFILES_DIR/config/apt/packages.txt"
+declare -a tracked_pkgs=()
+
+if [[ -f "$pkg_file" ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [[ -n "$line" ]] && tracked_pkgs+=("$line")
+    done < "$pkg_file"
+fi
+
+if (( ${#tracked_pkgs[@]} == 0 )); then
+    print_row "No packages listed in config/apt/packages.txt" "info"
+elif ! command -v dpkg-query >/dev/null 2>&1; then
+    print_row "dpkg-query unavailable (${#tracked_pkgs[@]} listed)" "skip"
+else
+    for pkg in "${tracked_pkgs[@]}"; do
+        if q="$(dpkg-query -W -f='${Status}|${Version}\n' "$pkg" 2>/dev/null)" && [[ "$q" == "install ok installed|"* ]]; then
+            ver="${q#*|}"
+            ver="${ver%%-*}"
+            print_row "${pkg} (${ver})" "ok"
+        else
+            print_row "${pkg} (not installed)" "warn"
+        fi
+    done
+
+    if command -v apt-mark >/dev/null 2>&1; then
+        mapfile -t extra_pkgs < <(
+            comm -23 \
+                <(apt-mark showmanual 2>/dev/null | grep -v '^lib' | sort) \
+                <(
+                    {
+                        printf '%s\n' "${tracked_pkgs[@]}"
+                        dpkg-query -W -f='${Package}\t${Priority}\n' 2>/dev/null |
+                            awk '$2=="required" || $2=="important" {print $1}'
+                    } | sort -u
+                )
+        )
+        if (( ${#extra_pkgs[@]} > 0 )); then
+            print_row "Other manual apt packages (${#extra_pkgs[@]}, use --extra)" "info"
+            if (( SHOW_EXTRA )); then
+                for ep in "${extra_pkgs[@]}"; do
+                    printf '    %s\n' "$ep"
+                done
+            fi
+        else
+            print_row "Other manual apt packages (0)" "ok"
+        fi
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 2. Linked Configs
+# -----------------------------------------------------------------------------
+print_section "Linked Configs"
+
+check_config_link "$DOTFILES_DIR/config/bash/.bashrc" "$HOME/.bashrc"
+check_config_link "$DOTFILES_DIR/config/bash/.bash_aliases" "$HOME/.bash_aliases"
+check_config_link "$DOTFILES_DIR/config/bash/.profile" "$HOME/.profile"
+check_config_link "$DOTFILES_DIR/config/git/.gitconfig" "$HOME/.gitconfig"
+check_config_link "$DOTFILES_DIR/config/git/ignore" "$HOME/.config/git/ignore"
+check_config_link "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
+check_config_link "$DOTFILES_DIR/ctl/ctl" "$HOME/.local/bin/ctl"
+
+# -----------------------------------------------------------------------------
+# 3. Local Overrides
+# -----------------------------------------------------------------------------
+print_section "Local Overrides"
+
+for local_file in "$HOME/.bashrc.local" "$HOME/.gitconfig.local" "$HOME/.ssh/config.local"; do
+    rel_file="${local_file#"$HOME"/}"
+    if [[ -f "$local_file" ]]; then
+        print_row "${tilde}/${rel_file} (on)" "ok"
+    else
+        print_row "${tilde}/${rel_file} (off)" "info"
+    fi
+done
+
+# -----------------------------------------------------------------------------
+# 4. Active Settings
+# -----------------------------------------------------------------------------
+print_section "Active Settings"
+
+if [[ -n "${CTL_NO_BANNER:-}" ]]; then
+    print_row "Startup banner (off via CTL_NO_BANNER)" "info"
+else
+    print_row "Startup banner (on)" "ok"
+fi
+
+if [[ -f "$HOME/.bash_aliases" ]]; then
+    aliases_list="$(awk -F'[ =]' '/^alias[[:space:]]+/ {printf "%s%s", (n++?", ":""), $2}' "$HOME/.bash_aliases")"
+    print_row "Bash display aliases (${aliases_list:-none})" "info"
+fi
+
+if command -v git >/dev/null 2>&1; then
+    g_editor="$(git config --global core.editor 2>/dev/null || printf 'unset')"
+    g_diff="$(git config --global diff.algorithm 2>/dev/null || printf 'default')"
+    g_merge="$(git config --global merge.conflictStyle 2>/dev/null || printf 'default')"
+    g_prune="$(git config --global fetch.prune 2>/dev/null || printf 'false')"
+    g_rerere="$(git config --global rerere.enabled 2>/dev/null || printf 'false')"
+    print_row "Git (editor=${g_editor}, diff=${g_diff}, merge=${g_merge})" "info"
+    print_row "Git toggles (fetch.prune=${g_prune}, rerere=${g_rerere})" "info"
+fi
+
+if command -v ssh >/dev/null 2>&1 && [[ -r "$DOTFILES_DIR/config/ssh/config" ]]; then
+    ssh_gh_mux="$(ssh -F "$DOTFILES_DIR/config/ssh/config" -G github.com 2>/dev/null | awk '/^controlmaster /{print $2; exit}' || printf '?')"
+    ssh_def_mux="$(ssh -F "$DOTFILES_DIR/config/ssh/config" -G example.com 2>/dev/null | awk '/^controlmaster /{print $2; exit}' || printf '?')"
+    print_row "SSH ControlMaster (github=${ssh_gh_mux}, default=${ssh_def_mux})" "info"
+fi
+
+printf '\n%s*%s %sSummary:%s %d ok, %d warning(s)\n' \
+    "$C_CYAN" "$C_RESET" "$C_BOLD" "$C_RESET" "$ok_count" "$warn_count"

@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# desc: Show live OS inventory (packages, systemd services, and dev runtimes)
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl sys info}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+
+SHOW_ALL=0
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [--all] [-h|--help]
+
+Show live OS inventory: host/kernel details, apt package counts, systemd
+service states (active/inactive, enabled/disabled), and installed dev
+toolchains/runtimes.
+
+Options:
+  --all             List all manually installed apt packages and enabled services
+  -h, --help        Show this help message
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --all)
+            SHOW_ALL=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+export LC_ALL=C
+
+# shellcheck source=../../lib/style.sh
+. "$DOTFILES_DIR/ctl/lib/style.sh"
+
+os_name="Linux"
+if [[ -r /etc/os-release ]]; then
+    os_name="$(awk -F= '/^PRETTY_NAME=/{gsub(/^"|"$/, "", $2); print $2; exit}' /etc/os-release)"
+fi
+kernel="$(uname -sr)"
+arch="$(uname -m)"
+cores="$(nproc 2>/dev/null || printf '1')"
+mem_gib="$(awk '/^MemTotal:/ {printf "%.1f GiB", $2 / 1048576}' /proc/meminfo)"
+
+env_type="native"
+if [[ -r /proc/version ]] && grep -qi 'microsoft' /proc/version 2>/dev/null; then
+    env_type="WSL2"
+fi
+
+print_header "System Inventory" "$(hostname)"
+
+# -----------------------------------------------------------------------------
+# 1. Host & OS
+# -----------------------------------------------------------------------------
+print_section "Host & OS"
+
+print_row "OS (${os_name}, ${env_type})" "info"
+print_row "Kernel (${kernel}, ${arch})" "info"
+print_row "Hardware (${cores} CPU cores, ${mem_gib} RAM)" "info"
+print_row "Shell (${SHELL:-unknown})" "info"
+
+# -----------------------------------------------------------------------------
+# 2. APT Packages
+# -----------------------------------------------------------------------------
+print_section "APT Packages"
+
+if command -v dpkg-query >/dev/null 2>&1; then
+    total_pkgs="$(dpkg-query -f '.\n' -W 2>/dev/null | wc -l)"
+    print_row "Installed packages (${total_pkgs} total)" "info"
+fi
+
+if command -v apt-mark >/dev/null 2>&1; then
+    mapfile -t manual_pkgs < <(apt-mark showmanual 2>/dev/null | sort)
+    print_row "Manually installed (${#manual_pkgs[@]}, use --all to list)" "info"
+    if (( SHOW_ALL )); then
+        for pkg in "${manual_pkgs[@]}"; do
+            printf '    %s\n' "$pkg"
+        done
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 3. Systemd Services
+# -----------------------------------------------------------------------------
+print_section "Systemd Services"
+
+if [[ -d /run/systemd/system ]] && command -v systemctl >/dev/null 2>&1; then
+    running_cnt="$(systemctl list-units --type=service --state=running --no-legend --plain 2>/dev/null | wc -l)"
+    enabled_cnt="$(systemctl list-unit-files --type=service --state=enabled --no-legend --plain 2>/dev/null | wc -l)"
+    print_row "Overview (${running_cnt} running, ${enabled_cnt} enabled)" "info"
+
+    for svc in docker containerd ssh cron systemd-journald systemd-resolved; do
+        enabled_state="$(systemctl is-enabled "${svc}.service" 2>/dev/null || true)"
+        [[ -n "$enabled_state" ]] || continue
+        active_state="$(systemctl is-active "${svc}.service" 2>/dev/null || printf 'inactive')"
+        if [[ "$active_state" == "active" ]]; then
+            print_row "${svc} (${active_state} / ${enabled_state})" "ok"
+        elif [[ "$enabled_state" == "enabled" ]]; then
+            print_row "${svc} (${active_state} / ${enabled_state})" "warn"
+        else
+            print_row "${svc} (${active_state} / ${enabled_state})" "info"
+        fi
+    done
+
+    if (( SHOW_ALL )); then
+        print_section "All Enabled Services"
+        while read -r unit _; do
+            [[ -n "$unit" ]] || continue
+            state="$(systemctl is-active "$unit" 2>/dev/null || printf 'inactive')"
+            if [[ "$state" == "active" ]]; then
+                print_row "${unit} (${state})" "ok"
+            else
+                print_row "${unit} (${state})" "warn"
+            fi
+        done < <(systemctl list-unit-files --type=service --state=enabled --no-legend --plain 2>/dev/null | sort)
+    fi
+else
+    print_row "systemd (not active in this environment)" "skip"
+fi
+
+# -----------------------------------------------------------------------------
+# 4. Dev Runtimes & Tools
+# -----------------------------------------------------------------------------
+print_section "Dev Runtimes & Tools"
+
+print_tool_ver() {
+    local name="$1"
+    local ver="$2"
+    if [[ -n "$ver" ]]; then
+        print_row "${name} (${ver})" "ok"
+    else
+        print_row "${name} (not installed)" "info"
+    fi
+}
+
+tool_ver() {
+    local name="$1"
+    if ! command -v "$name" >/dev/null 2>&1; then
+        return 0
+    fi
+    case "$name" in
+        git)        git --version | awk '{print $3}' ;;
+        vim)        vim --version | awk 'NR==1 {print $5}' ;;
+        gcc)        gcc -dumpfullversion ;;
+        python3)    python3 --version | awk '{print $2}' ;;
+        docker)     docker --version | awk '{gsub(/,/, "", $3); print $3}' ;;
+        gh)         gh --version | awk 'NR==1 {print $3}' ;;
+        shellcheck) shellcheck --version | awk '/^version:/ {print $2}' ;;
+        codex)      codex --version 2>/dev/null | awk '{print $NF}' ;;
+    esac
+}
+
+print_tool_ver "bash" "${BASH_VERSION%%(*}"
+for t in git vim gcc python3 docker gh shellcheck codex; do
+    print_tool_ver "$t" "$(tool_ver "$t" || true)"
+done

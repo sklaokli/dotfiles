@@ -12,6 +12,7 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 | `ctl auth health` | `ctl auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
 | `ctl backup` | `ctl backup <path>...` | Creates timestamped backup copies (`<path>.bak.<YYYYMMDDHHMMSS>`) of files or directories using `cp -a`. |
 | `ctl dot health` | `ctl dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
+| `ctl dot info` | `ctl dot info [--extra]` | Shows tracked `apt` packages (installed vs. missing), linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
 | `ctl dump` | `ctl dump [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
 | `ctl extract` | `ctl extract <archive>...` | Tarbomb-safe universal unpacker (`.tar.*`, `.zip`, `.gz`, `.bz2`, `.xz`); puts multi-entry archives into a subfolder automatically. |
 | `ctl git prune` | `ctl git prune [--fetch] [--delete]` | Lists (or with `--delete`, safely removes) local branches whose remote tracking branch is `[gone]`. |
@@ -20,6 +21,7 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 | `ctl sys banner` | `ctl sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`CTL_NO_BANNER=1` to mute). |
 | `ctl sys clean` | `ctl sys clean [--dry-run]` | Safe interactive cleanup companion to `ctl sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
 | `ctl sys health` | `ctl sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
+| `ctl sys info` | `ctl sys info [--all]` | Live OS inventory: host/kernel, `apt` package counts, systemd service states (`active`/`enabled`), and installed dev runtimes/tools. |
 | `ctl sys port` | `ctl sys port [--kill] [port]` | Lists listening TCP/UDP ports or inspects (and with `--kill`, prompts to terminate) the process holding a specific port. |
 | `ctl wsl fix` | `ctl wsl fix [--docker]` | Applies idempotent WSL2 workarounds (e.g. Docker NAT loopback rule for `127.0.0.1:443`). |
 
