@@ -13,7 +13,7 @@ if [[ "$directory" == /* ]]; then
     exit 2
 fi
 
-CDPATH= cd -- "$directory"
+CDPATH='' cd -- "$directory"
 
 find . -name .git -prune -o -type f -print0 |
     LC_ALL=C sort -z |
