@@ -1,5 +1,6 @@
-# Shell aliases loaded by ~/.bashrc
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
+# Display-only default options loaded by ~/.bashrc
 alias grep='grep --color=auto'
+alias diff='diff --color=auto'
+alias ip='ip --color=auto'
+alias df='df -h'
+alias free='free -h'

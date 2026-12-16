@@ -121,6 +121,12 @@ esac
 # <<< Codex installer <<<
 export PATH
 
+# Default editor and pager behavior
+export EDITOR=vim
+export VISUAL=vim
+export LESS='-iFRX'
+export LESSHISTFILE='-'
+
 # Machine-local overrides (untracked)
 if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"
