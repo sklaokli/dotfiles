@@ -21,7 +21,7 @@ A running checklist of Linux / CLI tools and workflows to try out and potentiall
 ## Modern CLI Upgrades
 
 - [ ] **`fd`** (`apt install fd-find`, binary `fdfind` on Debian) — Fast, `.gitignore`-aware replacement for `find`.
-  - Tip: `alias fd='fdfind'` in `bash/.bash_aliases`.
+  - Tip: `alias fd='fdfind'` in `config/bash/.bash_aliases`.
 - [ ] **`entr`** (`apt install entr`) — Re-run any command automatically when files change.
   - Try: `find src -name '*.cpp' | entr -c make test`
 - [ ] **`git-delta`** (`apt install git-delta`) — Syntax-highlighted, side-by-side diffs for `git diff` / `git log -p`.
@@ -33,7 +33,7 @@ A running checklist of Linux / CLI tools and workflows to try out and potentiall
 
 - [ ] **`git worktree`** — Check out multiple branches in separate directories at the same time.
   - Try: `git worktree add ../repo-branch <branch>`
-- [x] **`git rerere`** — Remember and reuse merge/rebase conflict resolutions automatically (enabled in `git/.gitconfig`).
+- [x] **`git rerere`** — Remember and reuse merge/rebase conflict resolutions automatically (enabled in `config/git/.gitconfig`).
 - [ ] **`git bisect`** — Binary-search commit history to find the commit that introduced a bug.
   - Try: `git bisect start`, `git bisect bad`, `git bisect good <commit>` (or automate with `git bisect run <script>`).
 - [ ] **Bash process substitution `<(...)`** — Pass command output where a filename is expected, with no temp files.

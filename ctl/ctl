@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "$0")"
+CTL_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="$(CDPATH='' cd -- "$CTL_DIR/.." && pwd)"
+CMD_DIR="$CTL_DIR/cmd"
+CLI_NAME="${0##*/}"
+
+extract_desc() {
+    local file="$1"
+    awk '/^# desc:[[:space:]]*/ { sub(/^# desc:[[:space:]]*/, ""); print; exit }' "$file"
+}
+
+list_commands() {
+    local dir="$1"
+    local prefix="$2"
+    local entry name desc
+
+    for entry in "$dir"/*; do
+        [[ -e "$entry" ]] || continue
+        name="$(basename -- "$entry")"
+        [[ "$name" == .* ]] && continue
+
+        if [[ -d "$entry" ]]; then
+            list_commands "$entry" "${prefix} ${name}"
+        elif [[ -f "$entry" && -x "$entry" ]]; then
+            desc="$(extract_desc "$entry")"
+            if [[ -n "$desc" ]]; then
+                printf '  %-24s %s\n' "${prefix} ${name}" "$desc"
+            else
+                printf '  %s\n' "${prefix} ${name}"
+            fi
+        fi
+    done
+}
+
+usage() {
+    local dir="${1:-$CMD_DIR}"
+    local prefix="${2:-$CLI_NAME}"
+
+    printf 'Usage: %s <command> [args...]\n\n' "$prefix"
+    printf 'Commands:\n'
+    list_commands "$dir" "$prefix"
+    printf '\nRun "%s <command> --help" for command-specific options.\n' "$prefix"
+}
+
+if (( $# == 0 )); then
+    usage
+    exit 0
+fi
+
+case "$1" in
+    -h|--help|help)
+        shift || true
+        if (( $# == 0 )); then
+            usage
+            exit 0
+        fi
+        ;;
+esac
+
+cur_dir="$CMD_DIR"
+cur_prefix="$CLI_NAME"
+
+while (( $# > 0 )); do
+    token="$1"
+    case "$token" in
+        -h|--help|help)
+            usage "$cur_dir" "$cur_prefix"
+            exit 0
+            ;;
+        */*|..|.*)
+            printf 'Invalid command: %s %s\n' "$cur_prefix" "$token" >&2
+            exit 2
+            ;;
+    esac
+
+    candidate="$cur_dir/$token"
+    if [[ -d "$candidate" ]]; then
+        cur_dir="$candidate"
+        cur_prefix="${cur_prefix} ${token}"
+        shift
+        if (( $# == 0 )); then
+            usage "$cur_dir" "$cur_prefix"
+            exit 0
+        fi
+    elif [[ -f "$candidate" && -x "$candidate" ]]; then
+        shift
+        export CTL_DOTFILES_DIR="$DOTFILES_DIR"
+        export CTL_CMD="${cur_prefix} ${token}"
+        exec "$candidate" "$@"
+    else
+        printf 'Unknown command: %s %s\n\n' "$cur_prefix" "$token" >&2
+        usage "$cur_dir" "$cur_prefix" >&2
+        exit 2
+    fi
+done
+
+usage "$cur_dir" "$cur_prefix"

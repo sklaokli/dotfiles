@@ -1,6 +1,18 @@
 #!/bin/sh
-
+# desc: Fix WSL2 Docker NAT loopback for 127.0.0.1:443
 set -eu
+
+CMD_NAME="${CTL_CMD:-ctl wsl docker-fix}"
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    cat <<EOF
+Usage: ${CMD_NAME}
+
+Idempotently insert an iptables NAT DOCKER RETURN rule for loopback
+127.0.0.1:443 traffic on WSL2 (requires active Docker service and sudo).
+EOF
+    exit 0
+fi
 
 if ! systemctl is-active --quiet docker; then
     echo "Docker is not running."

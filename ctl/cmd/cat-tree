@@ -1,8 +1,29 @@
 #!/usr/bin/env bash
+# desc: Print all files under a relative directory with headers
 set -euo pipefail
 
+CMD_NAME="${CTL_CMD:-ctl cat-tree}"
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [relative-directory]
+
+Recursively print all files under a relative directory (default ".") in
+sorted order with header separators, skipping .git directories.
+EOF
+}
+
+if (( $# > 0 )); then
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+    esac
+fi
+
 if (( $# > 1 )); then
-    printf 'Usage: %s [relative-directory]\n' "${0##*/}" >&2
+    usage >&2
     exit 2
 fi
 

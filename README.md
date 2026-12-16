@@ -10,7 +10,7 @@ Link dotfiles and scripts into `~` (no `sudo` required):
 ./install.sh
 ```
 
-Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `apt/packages.txt` + link dotfiles):
+Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `config/apt/packages.txt` + link dotfiles):
 
 ```bash
 ./install.sh --packages
@@ -20,15 +20,17 @@ Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `apt/packag
 
 ## Layout
 
+Three top-level directories: `config/` (passive configs & package list), `ctl/` (personal CLI & subcommands), and `doc/` (Markdown docs).
+
 | Path in repo | Symlink target | Notes |
 | --- | --- | --- |
-| `bash/.bashrc` | `~/.bashrc` | Interactive bash config |
-| `bash/.bash_aliases` | `~/.bash_aliases` | Shell aliases |
-| `bash/.profile` | `~/.profile` | Login shell config and `PATH` |
-| `git/.gitconfig` | `~/.gitconfig` | Global Git config |
-| `git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
-| `apt/packages.txt` | *(read by `install.sh`)* | `apt` package list for `--packages` |
-| `bin/*` | `~/.local/bin/<name>` | Executable helper scripts (auto-linked) |
+| `config/bash/.bashrc` | `~/.bashrc` | Interactive bash config |
+| `config/bash/.bash_aliases` | `~/.bash_aliases` | Shell aliases |
+| `config/bash/.profile` | `~/.profile` | Login shell config and `PATH` |
+| `config/git/.gitconfig` | `~/.gitconfig` | Global Git config |
+| `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
+| `config/apt/packages.txt` | *(read by `install.sh`)* | `apt` package list for `--packages` |
+| `ctl/ctl` | `~/.local/bin/ctl` | Personal CLI dispatcher (`ctl/cmd/` subcommands, `ctl/lib/` helpers) |
 
 ## Machine-local overrides
 
@@ -37,7 +39,7 @@ Put host-specific shell settings, secrets, or private environment variables in `
 ## Maintenance
 
 ### Editing tracked files
-Files in `~` are symlinks into this repo, so editing `~/.bashrc` or `bash/.bashrc` modifies the same file. Reload your shell to apply changes:
+Files in `~` are symlinks into this repo, so editing `~/.bashrc` or `config/bash/.bashrc` modifies the same file. Reload your shell to apply changes:
 
 ```bash
 source ~/.bashrc   # .bashrc / .bash_aliases
@@ -47,10 +49,10 @@ exec bash -l       # .profile / PATH
 Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodically to detect and restore broken links (differing files are backed up as `*.bak.<timestamp>` so you can diff and merge before deleting them).
 
 ### Adding new items
-- **Alias**: edit `bash/.bash_aliases` and run `source ~/.bashrc`.
-- **Script in `bin/`**: create `bin/<name>`, run `chmod +x bin/<name>`, then run `./install.sh`.
-- **Config file**: add it under a topical directory (e.g., `vim/.vimrc`), add a `link_file` entry in `install.sh`, and run `./install.sh`.
-- **`apt` package**: add it alphabetically to `apt/packages.txt` (blank lines and `#` comments are ignored) and run `./install.sh --packages`.
+- **Alias**: edit `config/bash/.bash_aliases` and run `source ~/.bashrc`.
+- **Subcommand under `ctl`**: create an executable script in `ctl/cmd/<name>` (or `ctl/cmd/<group>/<name>` for a module) with a `# desc: ...` comment on line 2 and run `chmod +x` — `ctl` discovers and tab-completes it automatically (no `install.sh` re-run needed).
+- **Config file**: add it under `config/<tool>/` (e.g., `config/vim/.vimrc`), add a `link_file` entry in `install.sh` (and `ctl/cmd/health/dotfiles`), and run `./install.sh`.
+- **`apt` package**: add it alphabetically to `config/apt/packages.txt` (blank lines and `#` comments are ignored) and run `./install.sh --packages`.
 
 ### Removing or renaming tracked files
 `install.sh` does not delete old links. After removing or renaming a file in the repo (and updating `install.sh` if needed), check for and delete dangling symlinks:
@@ -61,14 +63,13 @@ find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
 
 ### Validating before committing
 ```bash
-dotcheck
+ctl health dotfiles
 ```
 
 Or run the individual checks manually:
 ```bash
-bash -n install.sh bash/.bashrc bash/.bash_aliases bash/.profile
-shellcheck install.sh bin/*
-shfmt -d install.sh bin/*
+bash -n install.sh config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile ctl/ctl
+shellcheck -x -P SCRIPTDIR install.sh ctl/ctl ctl/lib/* ctl/cmd/bak ctl/cmd/cat-tree ctl/cmd/health/* ctl/cmd/wsl/*
 ./install.sh   # should report "ok" for every entry
 ```
 
@@ -78,7 +79,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): 
 ### Syncing on another machine
 ```bash
 git pull --rebase
-./install.sh   # or ./install.sh --packages if apt/packages.txt changed
+./install.sh   # or ./install.sh --packages if config/apt/packages.txt changed
 ```
 
 ## Testing in a clean container

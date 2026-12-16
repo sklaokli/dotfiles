@@ -127,6 +127,45 @@ export VISUAL=vim
 export LESS='-iFRX'
 export LESSHISTFILE='-'
 
+# Dynamic tab-completion for ctl subcommands
+_ctl_complete() {
+    local ctl_bin cmd_dir cur_dir i word entry name
+    ctl_bin="$(command -v ctl 2>/dev/null)" || return 0
+    cmd_dir="$(dirname -- "$(readlink -f -- "$ctl_bin")")/cmd"
+    [[ -d "$cmd_dir" ]] || return 0
+
+    cur_dir="$cmd_dir"
+    for (( i = 1; i < COMP_CWORD; i++ )); do
+        word="${COMP_WORDS[i]}"
+        if (( i == 1 )) && [[ "$word" == "help" ]]; then
+            continue
+        elif [[ -d "$cur_dir/$word" ]]; then
+            cur_dir="$cur_dir/$word"
+        elif [[ -f "$cur_dir/$word" ]]; then
+            COMPREPLY=()
+            return 0
+        else
+            COMPREPLY=()
+            return 0
+        fi
+    done
+
+    local -a candidates=()
+    for entry in "$cur_dir"/*; do
+        [[ -e "$entry" ]] || continue
+        name="$(basename -- "$entry")"
+        [[ "$name" == .* ]] && continue
+        if [[ -d "$entry" || ( -f "$entry" && -x "$entry" ) ]]; then
+            candidates+=("$name")
+        fi
+    done
+    (( COMP_CWORD == 1 )) && candidates+=("help")
+
+    local IFS=$'\n'
+    COMPREPLY=( $(compgen -W "${candidates[*]}" -- "${COMP_WORDS[COMP_CWORD]}") )
+}
+complete -o default -F _ctl_complete ctl
+
 # Machine-local overrides (untracked)
 if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"
