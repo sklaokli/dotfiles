@@ -54,8 +54,8 @@ Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodic
 
 ### Adding new items
 - **Alias**: edit `config/bash/.bash_aliases` and run `source ~/.bashrc`.
-- **Subcommand under `ctl`**: create an executable script in `ctl/cmd/<name>` (or `ctl/cmd/<group>/<name>` for a module) with a `# desc: ...` comment on line 2 and run `chmod +x` — `ctl` discovers and tab-completes it automatically (no `install.sh` re-run needed).
-- **Config file**: add it under `config/<tool>/` (e.g., `config/vim/.vimrc`), add a `link_file` entry in `install.sh` (and `ctl/cmd/health/dotfiles`), and run `./install.sh`.
+- **Subcommand under `ctl`**: create an executable script in `ctl/cmd/<name>` or `ctl/cmd/<subject>/<action>` with `# desc: ...` on line 2 and run `chmod +x` — `ctl` discovers and tab-completes it automatically (no `install.sh` re-run needed).
+- **Config file**: add it under `config/<tool>/` (e.g., `config/vim/.vimrc`), add a `link_file` entry in `install.sh` (and `ctl/cmd/dot/health`), and run `./install.sh`.
 - **`apt` package**: add it alphabetically to `config/apt/packages.txt` (blank lines and `#` comments are ignored) and run `./install.sh --packages`.
 
 ### Removing or renaming tracked files
@@ -65,15 +65,21 @@ Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodic
 find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
 ```
 
+### `ctl` command placement convention
+`ctl` uses a **subject-first** (`ctl <subject> <action>`) grammar, similar to `docker` and `gh`:
+- **Domain/subject folder (`ctl/cmd/<subject>/<action>`)**: use when a command operates on a specific domain, tool, or platform (`auth/health`, `dot/health`, `git/status`, `git/prune-gone`, `sys/health`, `sys/clean`, `sys/port`, `wsl/docker-fix`). Max depth is 2 levels—use flags instead of nesting deeper.
+- **Flat command (`ctl/cmd/<name>`)**: use for general-purpose file or dev utilities that don't belong to a single system/service domain (`bak`, `cat-tree`, `extract`, `sandbox`).
+- **Command contract**: line 2 has `# desc: <summary>`, supports `-h`/`--help` via `CTL_CMD`, stays safe by default on destructive operations, and sources `ctl/lib/style.sh` for status/dashboard output.
+
 ### Validating before committing
 ```bash
-ctl health dotfiles
+ctl dot health
 ```
 
 Or run the individual checks manually:
 ```bash
 bash -n install.sh config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile ctl/ctl
-shellcheck -x -P SCRIPTDIR install.sh ctl/ctl ctl/lib/* ctl/cmd/bak ctl/cmd/cat-tree ctl/cmd/health/* ctl/cmd/wsl/*
+shellcheck -x -P SCRIPTDIR install.sh ctl/ctl ctl/lib/* $(find ctl/cmd -type f)
 ./install.sh   # should report "ok" for every entry
 ```
 

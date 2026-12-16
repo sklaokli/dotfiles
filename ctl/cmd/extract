@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# desc: Tarbomb-safe universal archive unpacker
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl extract}"
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} <archive>...
+
+Extract archives (.tar.gz, .tgz, .tar.xz, .txz, .tar.bz2, .tbz2, .tar.zst,
+.tar, .zip, .gz, .bz2, .xz). If an archive contains multiple top-level
+entries, extracts into a dedicated subfolder to prevent scattering files.
+EOF
+}
+
+if (( $# == 0 )); then
+    usage >&2
+    exit 2
+fi
+
+case "$1" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+strip_ext() {
+    local name="$1"
+    case "$name" in
+        *.tar.gz)  printf '%s' "${name%.tar.gz}" ;;
+        *.tar.xz)  printf '%s' "${name%.tar.xz}" ;;
+        *.tar.bz2) printf '%s' "${name%.tar.bz2}" ;;
+        *.tar.zst) printf '%s' "${name%.tar.zst}" ;;
+        *.tgz)     printf '%s' "${name%.tgz}" ;;
+        *.txz)     printf '%s' "${name%.txz}" ;;
+        *.tbz2)    printf '%s' "${name%.tbz2}" ;;
+        *.tar)     printf '%s' "${name%.tar}" ;;
+        *.zip)     printf '%s' "${name%.zip}" ;;
+        *.gz)      printf '%s' "${name%.gz}" ;;
+        *.bz2)     printf '%s' "${name%.bz2}" ;;
+        *.xz)      printf '%s' "${name%.xz}" ;;
+        *)         printf '%s' "${name}.out" ;;
+    esac
+}
+
+count_top_entries() {
+    awk '{
+        sub(/^\.\//, "")
+        sub(/\/.*/, "")
+        if ($0 != "" && !seen[$0]++) count++
+    } END { print count + 0 }'
+}
+
+unique_dir() {
+    local base="$1"
+    local dst="$base"
+    local n=1
+    while [[ -e "$dst" ]]; do
+        dst="${base}-${n}"
+        (( n += 1 ))
+    done
+    printf '%s' "$dst"
+}
+
+extract_tar() {
+    local archive="$1"
+    local top_count dst
+    top_count="$(tar -tf "$archive" | count_top_entries)"
+    if (( top_count > 1 )); then
+        dst="$(unique_dir "$(strip_ext "$(basename -- "$archive")")")"
+        mkdir -p -- "$dst"
+        tar -xf "$archive" -C "$dst"
+        printf 'extract %s -> %s/\n' "$archive" "$dst"
+    else
+        tar -xf "$archive"
+        printf 'extract %s\n' "$archive"
+    fi
+}
+
+extract_zip() {
+    local archive="$1"
+    local top_count dst
+    if ! command -v unzip >/dev/null 2>&1; then
+        printf 'unzip is not installed (needed for %s)\n' "$archive" >&2
+        return 1
+    fi
+    top_count="$(unzip -Z1 "$archive" | count_top_entries)"
+    if (( top_count > 1 )); then
+        dst="$(unique_dir "$(strip_ext "$(basename -- "$archive")")")"
+        mkdir -p -- "$dst"
+        unzip -q "$archive" -d "$dst"
+        printf 'extract %s -> %s/\n' "$archive" "$dst"
+    else
+        unzip -q "$archive"
+        printf 'extract %s\n' "$archive"
+    fi
+}
+
+status=0
+for archive in "$@"; do
+    if [[ ! -f "$archive" ]]; then
+        printf 'Not found: %s\n' "$archive" >&2
+        status=1
+        continue
+    fi
+
+    case "$archive" in
+        *.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar.zst|*.tar)
+            extract_tar "$archive" || status=1
+            ;;
+        *.zip)
+            extract_zip "$archive" || status=1
+            ;;
+        *.gz)
+            out="$(strip_ext "$(basename -- "$archive")")"
+            gzip -dc -- "$archive" > "$out"
+            printf 'extract %s -> %s\n' "$archive" "$out"
+            ;;
+        *.bz2)
+            out="$(strip_ext "$(basename -- "$archive")")"
+            bzip2 -dc -- "$archive" > "$out"
+            printf 'extract %s -> %s\n' "$archive" "$out"
+            ;;
+        *.xz)
+            out="$(strip_ext "$(basename -- "$archive")")"
+            xz -dc -- "$archive" > "$out"
+            printf 'extract %s -> %s\n' "$archive" "$out"
+            ;;
+        *)
+            printf 'Unsupported archive format: %s\n' "$archive" >&2
+            status=1
+            ;;
+    esac
+done
+
+exit "$status"

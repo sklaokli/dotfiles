@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# desc: Show branch, sync, and dirty status for all Git repos under ~/src
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl git status}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [root-directory] [-h|--help]
+
+Scan for Git repositories under root-directory (default ~/src) and report
+branch, upstream sync, and working-tree status for each repository.
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+if (( $# > 0 )); then
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -*)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+fi
+
+if (( $# > 1 )); then
+    usage >&2
+    exit 2
+fi
+
+export LC_ALL=C
+
+# shellcheck source=../../lib/style.sh
+. "$DOTFILES_DIR/ctl/lib/style.sh"
+
+root_dir="${1:-$HOME/src}"
+if [[ ! -d "$root_dir" ]]; then
+    printf 'Directory not found: %s\n' "$root_dir" >&2
+    exit 1
+fi
+root_dir="$(CDPATH='' cd -- "$root_dir" && pwd)"
+
+rel_home() {
+    if [[ "$1" == "$HOME"/* ]]; then
+        printf '%s/%s' '~' "${1#"$HOME"/}"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+print_header "Git Repositories" "$(rel_home "$root_dir")"
+
+mapfile -t git_dirs < <(find "$root_dir" -maxdepth 4 -name .git -prune 2>/dev/null | LC_ALL=C sort)
+
+if (( ${#git_dirs[@]} == 0 )); then
+    print_section "Repositories"
+    print_row "No Git repositories found" "info"
+    exit 0
+fi
+
+print_section "Repositories (${#git_dirs[@]})"
+
+for gdir in "${git_dirs[@]}"; do
+    repo="${gdir%/.git}"
+    label="${repo#"$root_dir"/}"
+
+    branch="$(git -C "$repo" symbolic-ref --short HEAD 2>/dev/null || printf 'detached@%s' "$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || printf '?')")"
+    porcelain="$(git -C "$repo" status --porcelain 2>/dev/null || true)"
+    dirty_count=0
+    if [[ -n "$porcelain" ]]; then
+        dirty_count="$(printf '%s\n' "$porcelain" | wc -l)"
+    fi
+
+    ahead=0
+    behind=0
+    has_upstream=0
+    if upstream_counts="$(git -C "$repo" rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null)"; then
+        has_upstream=1
+        read -r behind ahead <<< "$upstream_counts"
+    fi
+
+    notes=()
+    needs_attention=0
+    if (( dirty_count > 0 )); then
+        notes+=("${dirty_count} changed")
+        needs_attention=1
+    fi
+    if (( ahead > 0 )); then
+        notes+=("↑${ahead}")
+        needs_attention=1
+    fi
+    if (( behind > 0 )); then
+        notes+=("↓${behind}")
+        needs_attention=1
+    fi
+    if (( ! has_upstream )); then
+        notes+=("no upstream")
+    fi
+
+    details="$branch"
+    if (( ${#notes[@]} > 0 )); then
+        IFS=', '
+        details="${details}, ${notes[*]}"
+        unset IFS
+    fi
+
+    if (( needs_attention )); then
+        print_row "${label} (${details})" "warn"
+    else
+        print_row "${label} (${details})" "ok"
+    fi
+done
+
+printf '\n%s*%s %sSummary:%s %d clean, %d with changes or unpushed commits\n' \
+    "$C_CYAN" "$C_RESET" "$C_BOLD" "$C_RESET" "$ok_count" "$warn_count"

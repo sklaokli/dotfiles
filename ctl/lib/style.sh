@@ -45,9 +45,19 @@ fail_count=0
 # shellcheck disable=SC2034
 skip_count=0
 
+_ctl_header_printed=0
+
+_ctl_finish() {
+    if (( _ctl_header_printed )); then
+        printf '\n'
+    fi
+}
+trap _ctl_finish EXIT
+
 print_header() {
     local title="$1"
     local subtitle="${2:-}"
+    _ctl_header_printed=1
     if [[ -n "$subtitle" ]]; then
         printf '\n%s*%s %s%s%s — %s\n' "$C_CYAN" "$C_RESET" "$C_BOLD" "$title" "$C_RESET" "$subtitle"
     else

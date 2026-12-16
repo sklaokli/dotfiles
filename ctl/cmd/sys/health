@@ -2,7 +2,7 @@
 # desc: Read-only OS health and cleanup report (RAM, disk, caches, services)
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl health system}"
+CMD_NAME="${CTL_CMD:-ctl sys health}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
 DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"

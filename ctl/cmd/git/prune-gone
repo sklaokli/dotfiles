@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# desc: List or safely delete local branches whose remote tracking branch is gone
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl git prune-gone}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+
+DO_DELETE=0
+DO_FETCH=0
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [--fetch] [--delete] [-h|--help]
+
+Find local Git branches in the current repository whose upstream tracking
+branch has been deleted on the remote ([gone]). Dry-run by default.
+
+Options:
+  --fetch       Run "git fetch --prune" before scanning branches
+  --delete      Delete matching branches safely with "git branch -d"
+  -h, --help    Show this help message
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --fetch)
+            DO_FETCH=1
+            ;;
+        --delete)
+            DO_DELETE=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+export LC_ALL=C
+
+# shellcheck source=../../lib/style.sh
+. "$DOTFILES_DIR/ctl/lib/style.sh"
+
+if ! repo_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    printf 'Not inside a Git repository.\n' >&2
+    exit 1
+fi
+
+print_header "Git Prune Gone" "$(basename -- "$repo_root")"
+
+if (( DO_FETCH )); then
+    print_section "Fetch"
+    if git fetch --prune >/dev/null 2>&1; then
+        print_row "git fetch --prune" "ok"
+    else
+        print_row "git fetch --prune" "fail"
+        exit 1
+    fi
+fi
+
+print_section "Branches"
+
+found=0
+while IFS='|' read -r branch track head_mark; do
+    [[ "$track" == "[gone]" ]] || continue
+    found=1
+    if [[ "$head_mark" == "*" ]]; then
+        print_row "${branch} (checked out — switch branch first)" "skip"
+        continue
+    fi
+
+    if (( DO_DELETE )); then
+        if del_out="$(git branch -d "$branch" 2>&1)"; then
+            print_row "Deleted ${branch}" "ok"
+        else
+            print_row "Could not delete ${branch} (unmerged)" "fail"
+            print_indented "$del_out"
+        fi
+    else
+        print_row "${branch} (remote gone — dry-run)" "warn"
+    fi
+done < <(git for-each-ref --format='%(refname:short)|%(upstream:track)|%(HEAD)' refs/heads)
+
+if (( ! found )); then
+    print_row "No gone local branches found" "ok"
+elif (( ! DO_DELETE )); then
+    printf '\n  Run "%s --delete" to remove merged branches listed above.\n' "$CMD_NAME"
+fi
+
+printf '\n%s*%s %sSummary:%s %d ok, %d warning(s), %d failed\n' \
+    "$C_CYAN" "$C_RESET" "$C_BOLD" "$C_RESET" "$ok_count" "$warn_count" "$fail_count"
+
+if (( fail_count > 0 )); then
+    exit 1
+fi
+exit 0

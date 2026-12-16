@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# desc: Launch a disposable Docker dev sandbox for a language or image
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl sandbox}"
+
+USE_TMP=0
+READ_ONLY=0
+NO_NET=0
+AS_ROOT=0
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [--tmp] [--ro] [--no-net] [--root] <preset|image> [cmd...]
+
+Launch a disposable (--rm) Docker container with \$PWD mounted at /work.
+Runs as your host UID:GID by default so files created in /work stay owned
+by you (use --root if you need apt-get or root privileges inside).
+
+Presets:
+  debian      debian:trixie
+  ubuntu      ubuntu:24.04
+  alpine      alpine:latest
+  python      python:3.13-slim
+  node        node:22-slim
+  go          golang:1.24
+  rust        rust:slim
+  c           gcc:latest
+
+Options:
+  --tmp       Create a fresh scratch directory in ~/tmp/sandbox-* and mount it
+  --ro        Mount the workspace directory read-only
+  --no-net    Disable network access inside the container
+  --root      Run as root inside the container (needed for apt-get, etc.)
+  -h, --help  Show this help message
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --tmp)
+            USE_TMP=1
+            ;;
+        --ro)
+            READ_ONLY=1
+            ;;
+        --no-net)
+            NO_NET=1
+            ;;
+        --root)
+            AS_ROOT=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            break
+            ;;
+    esac
+    shift
+done
+
+if (( $# == 0 )); then
+    usage >&2
+    exit 2
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+    printf 'docker is not installed.\n' >&2
+    exit 1
+fi
+
+target="$1"
+shift
+
+case "$target" in
+    debian) image="debian:trixie" ;;
+    ubuntu) image="ubuntu:24.04" ;;
+    alpine) image="alpine:latest" ;;
+    python) image="python:3.13-slim" ;;
+    node)   image="node:22-slim" ;;
+    go)     image="golang:1.24" ;;
+    rust)   image="rust:slim" ;;
+    c)      image="gcc:latest" ;;
+    *)      image="$target" ;;
+esac
+
+if (( USE_TMP )); then
+    mkdir -p "$HOME/tmp"
+    work_dir="$(mktemp -d "$HOME/tmp/sandbox-${target//[^a-zA-Z0-9._-]/-}-XXXXXX")"
+    printf 'Sandbox workspace: %s\n' "$work_dir"
+else
+    work_dir="$PWD"
+fi
+
+mount_opts="rw"
+if (( READ_ONLY )); then
+    mount_opts="ro"
+fi
+
+docker_args=(run --rm)
+if [[ -t 0 && -t 1 ]]; then
+    docker_args+=(-it)
+else
+    docker_args+=(-i)
+fi
+if (( ! AS_ROOT )); then
+    docker_args+=(-u "$(id -u):$(id -g)" -e HOME=/tmp)
+fi
+docker_args+=(-v "${work_dir}:/work:${mount_opts}" -w /work)
+if (( NO_NET )); then
+    docker_args+=(--network none)
+fi
+
+if (( $# > 0 )); then
+    exec docker "${docker_args[@]}" "$image" "$@"
+fi
+
+if [[ "$image" == alpine* ]]; then
+    exec docker "${docker_args[@]}" "$image" sh
+fi
+exec docker "${docker_args[@]}" "$image" bash

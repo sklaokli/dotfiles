@@ -8,12 +8,18 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 
 | Command | Usage | What it does |
 | --- | --- | --- |
-| `ctl help` | `ctl help [group]` | Dynamically lists available commands and descriptions. |
+| `ctl help` | `ctl help [subject]` | Dynamically lists available commands and descriptions. |
+| `ctl auth health` | `ctl auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
 | `ctl bak` | `ctl bak <path>...` | Creates timestamped backup copies (`<path>.bak.<YYYYMMDDHHMMSS>`) of files or directories using `cp -a`. |
 | `ctl cat-tree` | `ctl cat-tree [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
-| `ctl health auth` | `ctl health auth [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
-| `ctl health dotfiles` | `ctl health dotfiles` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
-| `ctl health system` | `ctl health system` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
+| `ctl dot health` | `ctl dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
+| `ctl extract` | `ctl extract <archive>...` | Tarbomb-safe universal unpacker (`.tar.*`, `.zip`, `.gz`, `.bz2`, `.xz`); puts multi-entry archives into a subfolder automatically. |
+| `ctl git prune-gone` | `ctl git prune-gone [--fetch] [--delete]` | Lists (or with `--delete`, safely removes) local branches whose remote tracking branch is `[gone]`. |
+| `ctl git status` | `ctl git status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
+| `ctl sandbox` | `ctl sandbox [--tmp] [--ro] [--no-net] [--root] <preset\|image> [cmd...]` | Launches a disposable `--rm` Docker dev sandbox as your host UID:GID (`debian`, `ubuntu`, `alpine`, `python`, `node`, `go`, `rust`, `c`, or any image). |
+| `ctl sys clean` | `ctl sys clean [--dry-run]` | Safe interactive cleanup companion to `ctl sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
+| `ctl sys health` | `ctl sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
+| `ctl sys port` | `ctl sys port [--kill] [port]` | Lists listening TCP/UDP ports or inspects (and with `--kill`, prompts to terminate) the process holding a specific port. |
 | `ctl wsl docker-fix` | `ctl wsl docker-fix` | Idempotently inserts an `iptables` NAT `DOCKER` `RETURN` rule for loopback `127.0.0.1:443` traffic on WSL2 (requires active `docker` systemd service and `sudo`). |
 
 ## Bash Aliases (`config/bash/.bash_aliases`)
