@@ -2,7 +2,7 @@
 # desc: Create timestamped backup copies of files or directories
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl bak}"
+CMD_NAME="${CTL_CMD:-ctl backup}"
 
 usage() {
     cat <<EOF

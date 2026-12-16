@@ -2,7 +2,7 @@
 # desc: List or safely delete local branches whose remote tracking branch is gone
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl git prune-gone}"
+CMD_NAME="${CTL_CMD:-ctl git prune}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
 DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
@@ -59,7 +59,7 @@ if ! repo_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
     exit 1
 fi
 
-print_header "Git Prune Gone" "$(basename -- "$repo_root")"
+print_header "Git Prune" "$(basename -- "$repo_root")"
 
 if (( DO_FETCH )); then
     print_section "Fetch"

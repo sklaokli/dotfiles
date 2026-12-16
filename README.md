@@ -62,14 +62,23 @@ Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodic
 `install.sh` does not delete old links. After removing or renaming a file in the repo (and updating `install.sh` if needed), check for and delete dangling symlinks:
 
 ```bash
-find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
+find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh" -maxdepth 1 -xtype l
 ```
 
-### `ctl` command placement convention
-`ctl` uses a **subject-first** (`ctl <subject> <action>`) grammar, similar to `docker` and `gh`:
-- **Domain/subject folder (`ctl/cmd/<subject>/<action>`)**: use when a command operates on a specific domain, tool, or platform (`auth/health`, `dot/health`, `git/status`, `git/prune-gone`, `sys/health`, `sys/clean`, `sys/port`, `wsl/docker-fix`). Max depth is 2 levels—use flags instead of nesting deeper.
-- **Flat command (`ctl/cmd/<name>`)**: use for general-purpose file or dev utilities that don't belong to a single system/service domain (`bak`, `cat-tree`, `extract`, `sandbox`).
-- **Command contract**: line 2 has `# desc: <summary>`, supports `-h`/`--help` via `CTL_CMD`, stays safe by default on destructive operations, and sources `ctl/lib/style.sh` for status/dashboard output.
+### `ctl` command conventions
+`ctl` uses a **subject-first** (`ctl <subject> <action>`) grammar with **single-word commands**, similar to `docker` and `gh`:
+- **Placement**:
+  - **Subject folder (`ctl/cmd/<subject>/<action>`)** for domain, tool, or platform commands (`auth/health`, `dot/health`, `git/status`, `git/prune`, `sys/banner`, `sys/clean`, `sys/health`, `sys/port`, `wsl/fix`). Max depth is 2 levels.
+  - **Flat (`ctl/cmd/<name>`)** for general-purpose file or dev utilities (`backup`, `dump`, `extract`, `sandbox`).
+- **Naming**:
+  - **Single lowercase word** per segment, full words (avoid hyphens or abbreviations in command names; push specifics into `--flags`, e.g., `ctl wsl fix --docker`, `ctl git prune --delete`).
+  - **No `.sh` extension** on executables in `ctl/cmd/`; reserve `.sh` strictly for sourced libraries in `ctl/lib/`.
+  - **Short singular subjects** (`auth`, `dot`, `git`, `sys`, `wsl`) and **consistent shared actions** (`health` for read-only diagnostics, `status` for state overview, `clean`/`prune` for removal, `fix` for workarounds). Never repeat the subject inside the action.
+- **Flags & contract**:
+  - Long `--kebab-case` flags (`--dry-run`, `--delete`, `--offline`, `--root`) and `-h`/`--help` via `CTL_CMD`.
+  - Line 2 has `# desc: <summary>` (powers `ctl help`).
+  - Destructive actions stay safe by default (dry-run, explicit flag, or confirmation prompt).
+  - Status/dashboard commands source `ctl/lib/style.sh`; file/pipe utilities output plain text.
 
 ### Validating before committing
 ```bash

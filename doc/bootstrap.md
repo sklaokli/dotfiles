@@ -52,7 +52,7 @@ exec bash -l
   Log out and back in (or restart WSL) for group membership to take effect.
 - **WSL Docker loopback fix** (WSL only, when Docker is running):
   ```bash
-  ctl wsl docker-fix
+  ctl wsl fix
   ```
 - **Machine-local shell overrides** (untracked): create `~/.bashrc.local` for host-specific paths, tokens, or work aliases:
   ```bash

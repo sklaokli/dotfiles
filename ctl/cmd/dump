@@ -2,7 +2,7 @@
 # desc: Print all files under a relative directory with headers
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl cat-tree}"
+CMD_NAME="${CTL_CMD:-ctl dump}"
 
 usage() {
     cat <<EOF
