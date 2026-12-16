@@ -48,8 +48,8 @@ Display-only default options on standard commands:
 
 ## SSH Defaults (`config/ssh/config`)
 
-- `github.com`: uses `User git`, `~/.ssh/id_ed25519`, and `IdentitiesOnly yes`.
-- All hosts: `AddKeysToAgent yes` + connection multiplexing (`ControlMaster auto`, `ControlPath ~/.ssh/cm-%C`, `ControlPersist 10m`).
+- `github.com`: uses `User git`, `~/.ssh/id_ed25519`, `IdentitiesOnly yes`, and `ControlMaster no` (GitHub closes sessions per operation).
+- Other hosts: `AddKeysToAgent yes` + connection multiplexing (`ControlMaster auto`, `ControlPath ~/.ssh/cm-%C`, `ControlPersist 10m`).
 - Local overrides: put private or work hosts in untracked `~/.ssh/config.local`.
 
 ## Useful Installed Tools (`config/apt/packages.txt`)
