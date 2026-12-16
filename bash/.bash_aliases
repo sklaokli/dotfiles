@@ -1,0 +1,5 @@
+# Shell aliases loaded by ~/.bashrc
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+alias grep='grep --color=auto'

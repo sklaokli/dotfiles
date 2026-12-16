@@ -29,6 +29,7 @@ link_file() {
 }
 
 link_file "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
+link_file "$DOTFILES_DIR/bash/.bash_aliases" "$HOME/.bash_aliases"
 link_file "$DOTFILES_DIR/bash/.profile" "$HOME/.profile"
 link_file "$DOTFILES_DIR/git/.gitconfig" "$HOME/.gitconfig"
 link_file "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
