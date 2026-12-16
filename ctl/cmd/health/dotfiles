@@ -159,11 +159,12 @@ check_link "$DOTFILES_DIR/config/bash/.bash_aliases" "$HOME/.bash_aliases"
 check_link "$DOTFILES_DIR/config/bash/.profile" "$HOME/.profile"
 check_link "$DOTFILES_DIR/config/git/.gitconfig" "$HOME/.gitconfig"
 check_link "$DOTFILES_DIR/config/git/ignore" "$HOME/.config/git/ignore"
+check_link "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
 check_link "$DOTFILES_DIR/ctl/ctl" "$HOME/.local/bin/ctl"
 
 print_section "Dangling Symlinks"
 search_dirs=()
-for dir in "$HOME" "$HOME/.local/bin" "$HOME/.config/git"; do
+for dir in "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh"; do
     [[ -d "$dir" ]] && search_dirs+=("$dir")
 done
 

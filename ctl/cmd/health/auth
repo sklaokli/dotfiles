@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# desc: Read-only check of SSH, Git identity, gh CLI, and Docker auth
+set -euo pipefail
+
+CMD_NAME="${CTL_CMD:-ctl health auth}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+
+OFFLINE=0
+
+usage() {
+    cat <<EOF
+Usage: ${CMD_NAME} [--offline] [-h|--help]
+
+Read-only check of local accounts, keys, and service logins (Git identity,
+SSH key/permissions, GitHub SSH auth, GitHub CLI, Docker access, and local
+override files). Never prints secrets or modifies files.
+
+Options:
+  --offline         Skip network checks (e.g. ssh -T git@github.com)
+  -h, --help        Show this help message
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --offline)
+            OFFLINE=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+export LC_ALL=C
+
+# shellcheck source=../../lib/style.sh
+. "$DOTFILES_DIR/ctl/lib/style.sh"
+
+tilde='~'
+declare -a suggestions=()
+
+add_suggestion() {
+    suggestions+=("$1")
+}
+
+print_header "Auth & Accounts Health" "$(hostname)"
+
+# -----------------------------------------------------------------------------
+# Git Identity
+# -----------------------------------------------------------------------------
+print_section "Git Identity"
+
+git_name="$(git config --global user.name 2>/dev/null || true)"
+git_email="$(git config --global user.email 2>/dev/null || true)"
+
+if [[ -n "$git_name" && -n "$git_email" ]]; then
+    print_row "Global identity (${git_name} <${git_email}>)" "ok"
+else
+    print_row "Global identity (missing user.name or user.email)" "fail"
+    add_suggestion "Set Git identity in config/git/.gitconfig or ~/.gitconfig.local"
+fi
+
+# -----------------------------------------------------------------------------
+# SSH
+# -----------------------------------------------------------------------------
+print_section "SSH"
+
+if [[ -d "$HOME/.ssh" ]]; then
+    ssh_dir_mode="$(stat -c '%a' "$HOME/.ssh" 2>/dev/null || printf '?')"
+    if [[ "$ssh_dir_mode" == "700" ]]; then
+        print_row "Directory ${tilde}/.ssh (mode 700)" "ok"
+    else
+        print_row "Directory ${tilde}/.ssh (mode ${ssh_dir_mode}, expected 700)" "warn"
+        add_suggestion "Tighten SSH directory permissions: chmod 700 ~/.ssh"
+    fi
+else
+    print_row "Directory ${tilde}/.ssh (missing)" "warn"
+    add_suggestion "Create SSH directory: mkdir -p ~/.ssh && chmod 700 ~/.ssh"
+fi
+
+key_path=""
+for candidate in "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_rsa"; do
+    if [[ -f "$candidate" ]]; then
+        key_path="$candidate"
+        break
+    fi
+done
+
+if [[ -n "$key_path" ]]; then
+    key_name="${key_path#"$HOME"/}"
+    key_mode="$(stat -c '%a' "$key_path" 2>/dev/null || printf '?')"
+    if [[ "$key_mode" == "600" || "$key_mode" == "400" ]]; then
+        print_row "Private key ${tilde}/${key_name} (mode ${key_mode})" "ok"
+    else
+        print_row "Private key ${tilde}/${key_name} (mode ${key_mode}, expected 600)" "fail"
+        add_suggestion "Fix private key permissions: chmod 600 ~/${key_name}"
+    fi
+else
+    print_row "SSH private key (none found in ${tilde}/.ssh)" "warn"
+    add_suggestion "Generate an SSH key: ssh-keygen -t ed25519 -C \"${git_email:-you@example.com}\""
+fi
+
+if [[ -r "$HOME/.ssh/config" ]]; then
+    print_row "SSH config ${tilde}/.ssh/config (present)" "ok"
+else
+    print_row "SSH config ${tilde}/.ssh/config (missing)" "warn"
+    add_suggestion "Link SSH config by running: ~/src/dotfiles/install.sh"
+fi
+
+if (( OFFLINE )); then
+    print_row "GitHub SSH auth (skipped: --offline)" "skip"
+elif [[ -n "$key_path" ]] && command -v ssh >/dev/null 2>&1; then
+    ssh_out="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 || true)"
+    if [[ "$ssh_out" == *"successfully authenticated"* ]]; then
+        gh_user=""
+        if [[ "$ssh_out" =~ Hi[[:space:]]([^!]+)! ]]; then
+            gh_user="${BASH_REMATCH[1]}"
+        fi
+        if [[ -n "$gh_user" ]]; then
+            print_row "GitHub SSH auth (authenticated as ${gh_user})" "ok"
+        else
+            print_row "GitHub SSH auth (authenticated)" "ok"
+        fi
+    else
+        print_row "GitHub SSH auth (not authenticated or unreachable)" "warn"
+        add_suggestion "Verify GitHub SSH key: ssh -T git@github.com"
+    fi
+else
+    print_row "GitHub SSH auth (no key or ssh unavailable)" "skip"
+fi
+
+# -----------------------------------------------------------------------------
+# Services & CLI Logins
+# -----------------------------------------------------------------------------
+print_section "Services & CLI Logins"
+
+if command -v gh >/dev/null 2>&1; then
+    if gh auth status >/dev/null 2>&1; then
+        print_row "GitHub CLI gh (logged in)" "ok"
+    else
+        print_row "GitHub CLI gh (not logged in)" "warn"
+        add_suggestion "Sign in to GitHub CLI: gh auth login"
+    fi
+else
+    print_row "GitHub CLI gh (not installed)" "skip"
+fi
+
+if command -v docker >/dev/null 2>&1; then
+    if docker_err="$(docker info 2>&1 >/dev/null)"; then
+        print_row "Docker access (accessible without sudo)" "ok"
+    elif [[ "$docker_err" == *"permission denied"* ]]; then
+        print_row "Docker access (permission denied without sudo)" "warn"
+        add_suggestion "Allow Docker without sudo: sudo usermod -aG docker \"\$USER\" (then re-login)"
+    else
+        print_row "Docker access (daemon not running or unreachable)" "skip"
+    fi
+else
+    print_row "Docker access (not installed)" "skip"
+fi
+
+# -----------------------------------------------------------------------------
+# Local Overrides
+# -----------------------------------------------------------------------------
+print_section "Local Overrides"
+
+for local_file in "$HOME/.bashrc.local" "$HOME/.gitconfig.local" "$HOME/.ssh/config.local"; do
+    rel_file="${local_file#"$HOME"/}"
+    if [[ -f "$local_file" ]]; then
+        print_row "${tilde}/${rel_file} (present)" "info"
+    else
+        print_row "${tilde}/${rel_file} (not set)" "info"
+    fi
+done
+
+# -----------------------------------------------------------------------------
+# Summary & Suggested Actions
+# -----------------------------------------------------------------------------
+if (( ${#suggestions[@]} > 0 )); then
+    print_section "Suggested Actions"
+    for item in "${suggestions[@]}"; do
+        printf '  %s!%s %s\n' "$C_YELLOW" "$C_RESET" "$item"
+    done
+fi
+
+printf '\n%s*%s %sSummary:%s %d ok, %d warning(s), %d failed\n' \
+    "$C_CYAN" "$C_RESET" "$C_BOLD" "$C_RESET" "$ok_count" "$warn_count" "$fail_count"
+
+if (( fail_count > 0 )); then
+    exit 1
+fi
+exit 0

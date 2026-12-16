@@ -41,6 +41,10 @@ exec bash -l
 
 ## 5. Post-install machine setup
 
+- **GitHub CLI (`gh`) login** (optional — lets you manage repos/PRs and upload SSH keys from CLI):
+  ```bash
+  gh auth login
+  ```
 - **Docker without `sudo`** (if using local Docker):
   ```bash
   sudo usermod -aG docker "$USER"

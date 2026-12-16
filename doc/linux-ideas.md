@@ -50,13 +50,6 @@ A running checklist of Linux / CLI tools and workflows to try out and potentiall
 
 ## Clean-Home & Automation
 
-- [ ] **SSH connection multiplexing** (`~/.ssh/config`) — Reuse SSH sockets for near-instant repeat `ssh`/`scp`/`git push`.
-  - Config snippet:
-    ```sshconfig
-    Host *
-        ControlMaster auto
-        ControlPath ~/.ssh/cm-%r@%h:%p
-        ControlPersist 10m
-    ```
+- [x] **SSH connection multiplexing** (`~/.ssh/config`) — Reuse SSH sockets for near-instant repeat `ssh`/`scp`/`git push` (configured in `config/ssh/config`).
 - [ ] **Systemd user timers** (`~/.config/systemd/user/`) — Version-controllable replacement for `cron` with `journalctl --user` logs and `Persistent=true` catch-up.
 - [ ] **`xdg-ninja`** — Audits `~` and shows env vars to move cluttered dotfiles into `~/.config`, `~/.local/share`, and `~/.cache`.

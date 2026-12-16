@@ -29,12 +29,16 @@ Three top-level directories: `config/` (passive configs & package list), `ctl/` 
 | `config/bash/.profile` | `~/.profile` | Login shell config and `PATH` |
 | `config/git/.gitconfig` | `~/.gitconfig` | Global Git config |
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
+| `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | `apt` package list for `--packages` |
 | `ctl/ctl` | `~/.local/bin/ctl` | Personal CLI dispatcher (`ctl/cmd/` subcommands, `ctl/lib/` helpers) |
 
 ## Machine-local overrides
 
-Put host-specific shell settings, secrets, or private environment variables in `~/.bashrc.local` (not tracked in Git). `.bashrc` sources it automatically if present.
+Put host-specific settings, secrets, or private entries in untracked local files:
+- `~/.bashrc.local` — shell exports, private tokens, or host-specific aliases (sourced automatically by `.bashrc`).
+- `~/.gitconfig.local` — machine-specific Git identity, signing keys, or `includeIf` rules (included automatically by `.gitconfig`).
+- `~/.ssh/config.local` — private or work SSH host entries (included automatically by `~/.ssh/config`).
 
 ## Maintenance
 

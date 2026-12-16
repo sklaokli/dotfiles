@@ -1,0 +1,14 @@
+# Machine-local SSH hosts/overrides (untracked, ignored if absent)
+Include ~/.ssh/config.local
+
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+Host *
+    AddKeysToAgent yes
+    ControlMaster auto
+    ControlPath ~/.ssh/cm-%C
+    ControlPersist 10m
