@@ -119,12 +119,6 @@ case ":$PATH:" in
     *) [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH" ;;
 esac
 # <<< Codex installer <<<
-
-# Ensure ~/bin is on PATH in interactive non-login shells without duplicates
-case ":$PATH:" in
-    *":$HOME/bin:"*) ;;
-    *) [ -d "$HOME/bin" ] && PATH="$HOME/bin:$PATH" ;;
-esac
 export PATH
 
 # Machine-local overrides (untracked)

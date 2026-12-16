@@ -2,7 +2,7 @@
 
 Quick reference for custom scripts, aliases, and defaults configured in this repository.
 
-## Custom Scripts (`~/bin`)
+## Custom Scripts (`~/.local/bin`)
 
 | Command | Usage | What it does |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Quick reference for custom scripts, aliases, and defaults configured in this rep
 
 - **History**: `HISTCONTROL=ignoreboth` (ignores duplicates and leading-space commands), `histappend`, `HISTSIZE=20000`, `HISTFILESIZE=50000`.
   - Tip: prefix sensitive commands with a leading space to keep them out of `~/.bash_history`.
-- **PATH order**: `~/.local/bin` and `~/bin` are prepended without duplicates.
+- **PATH**: `~/.local/bin` is prepended without duplicates.
 - **Local overrides**: put untracked, host-specific shell config in `~/.bashrc.local`.
 
 ## Git Defaults (`git/.gitconfig` & `git/ignore`)

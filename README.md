@@ -28,7 +28,7 @@ Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `apt/packag
 | `git/.gitconfig` | `~/.gitconfig` | Global Git config |
 | `git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `apt/packages.txt` | *(read by `install.sh`)* | `apt` package list for `--packages` |
-| `bin/*` | `~/bin/<name>` | Executable helper scripts (auto-linked) |
+| `bin/*` | `~/.local/bin/<name>` | Executable helper scripts (auto-linked) |
 
 ## Machine-local overrides
 
@@ -56,7 +56,7 @@ Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodic
 `install.sh` does not delete old links. After removing or renaming a file in the repo (and updating `install.sh` if needed), check for and delete dangling symlinks:
 
 ```bash
-find "$HOME" "$HOME/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
+find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
 ```
 
 ### Validating before committing

@@ -100,5 +100,5 @@ link_file "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
 
 for script in "$DOTFILES_DIR"/bin/*; do
     [[ -f "$script" ]] || continue
-    link_file "$script" "$HOME/bin/$(basename -- "$script")"
+    link_file "$script" "$HOME/.local/bin/$(basename -- "$script")"
 done
