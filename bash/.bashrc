@@ -126,3 +126,8 @@ case ":$PATH:" in
     *) [ -d "$HOME/bin" ] && PATH="$HOME/bin:$PATH" ;;
 esac
 export PATH
+
+# Machine-local overrides (untracked)
+if [ -f "$HOME/.bashrc.local" ]; then
+    . "$HOME/.bashrc.local"
+fi

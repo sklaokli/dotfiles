@@ -3,6 +3,66 @@ set -euo pipefail
 
 DOTFILES_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 BACKUP_SUFFIX=".bak.$(date +%Y%m%d%H%M%S)"
+INSTALL_PACKAGES=0
+
+usage() {
+    cat <<'EOF'
+Usage: ./install.sh [--packages] [-h|--help]
+
+Options:
+  --packages   Install apt packages from doc/packages.txt before linking dotfiles
+  -h, --help   Show this help message
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        --packages)
+            INSTALL_PACKAGES=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+install_packages() {
+    local pkg_file="$DOTFILES_DIR/doc/packages.txt"
+    local -a pkgs=()
+    local line
+
+    if [[ ! -f "$pkg_file" ]]; then
+        printf 'Package list not found: %s\n' "$pkg_file" >&2
+        exit 1
+    fi
+
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [[ -n "$line" ]] && pkgs+=("$line")
+    done < "$pkg_file"
+
+    if (( ${#pkgs[@]} == 0 )); then
+        printf 'No packages listed in %s\n' "$pkg_file"
+        return 0
+    fi
+
+    local -a apt_cmd=(apt-get)
+    if (( EUID != 0 )); then
+        apt_cmd=(sudo apt-get)
+    fi
+
+    "${apt_cmd[@]}" update
+    "${apt_cmd[@]}" install -y "${pkgs[@]}"
+}
 
 link_file() {
     local src="$1"
@@ -27,6 +87,10 @@ link_file() {
     ln -s -- "$src" "$dst"
     printf 'link    %s -> %s\n' "$dst" "$src"
 }
+
+if (( INSTALL_PACKAGES )); then
+    install_packages
+fi
 
 link_file "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
 link_file "$DOTFILES_DIR/bash/.bash_aliases" "$HOME/.bash_aliases"
