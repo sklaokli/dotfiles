@@ -78,3 +78,10 @@ git pull --rebase
 ```bash
 docker run --rm -it -v "$HOME/src/dotfiles:/root/dotfiles:ro" debian:trixie bash -c '/root/dotfiles/install.sh --packages && exec bash -l'
 ```
+
+## Docs
+
+- [doc/bootstrap.md](doc/bootstrap.md) — step-by-step new machine / WSL setup
+- [doc/cheatsheet.md](doc/cheatsheet.md) — quick reference for scripts, aliases, and defaults
+- [doc/linux-ideas.md](doc/linux-ideas.md) — backlog of Linux tools & ideas to explore
+- [doc/packages.txt](doc/packages.txt) — `apt` package list installed by `./install.sh --packages`

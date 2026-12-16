@@ -1,0 +1,42 @@
+# Personal Cheatsheet
+
+Quick reference for custom scripts, aliases, and defaults configured in this repository.
+
+## Custom Scripts (`~/bin`)
+
+| Command | Usage | What it does |
+| --- | --- | --- |
+| `cat-tree` | `cat-tree [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
+| `wsl-docker-fix` | `wsl-docker-fix` | Idempotently inserts an `iptables` NAT `DOCKER` `RETURN` rule for loopback `127.0.0.1:443` traffic on WSL (requires active `docker` systemd service and `sudo`). |
+
+## Bash Aliases (`bash/.bash_aliases`)
+
+| Alias | Expands to | Purpose |
+| --- | --- | --- |
+| `ll` | `ls -alF` | Long listing including hidden files and type indicators |
+| `la` | `ls -A` | All entries except `.` and `..` |
+| `l` | `ls -CF` | Compact column listing with type indicators |
+| `grep` | `grep --color=auto` | Highlighted matches |
+
+## Bash Settings (`bash/.bashrc` & `bash/.profile`)
+
+- **History**: `HISTCONTROL=ignoreboth` (ignores duplicates and leading-space commands), `histappend`, `HISTSIZE=20000`, `HISTFILESIZE=50000`.
+  - Tip: prefix sensitive commands with a leading space to keep them out of `~/.bash_history`.
+- **PATH order**: `~/.local/bin` and `~/bin` are prepended without duplicates.
+- **Local overrides**: put untracked, host-specific shell config in `~/.bashrc.local`.
+
+## Git Defaults (`git/.gitconfig` & `git/ignore`)
+
+- Default branch: `main`, editor: `vim`.
+- `fetch.prune = true` — automatically drops stale `origin/*` refs deleted on the remote.
+- `diff.algorithm = histogram` — cleaner diffs when refactoring blocks/functions.
+- `merge.conflictStyle = zdiff3` — shows `yours`, `base` (`|||||||`), and `theirs` during conflicts.
+- `rerere.enabled = true` — remembers and reuses repeated merge/rebase conflict resolutions.
+- Global ignore (`~/.config/git/ignore`): ignores `*.swp`, `*.swo`, `*~`, `.backup/`, `.DS_Store`, `Thumbs.db`.
+
+## Useful Installed Tools (`doc/packages.txt`)
+
+- `shellcheck <script>` — static analysis / linting for shell scripts
+- `shfmt -d <script>` / `shfmt -w <script>` — check or format shell scripts
+- `tree -L 2` — print directory tree to depth 2
+- `gdb` — C/C++ debugger

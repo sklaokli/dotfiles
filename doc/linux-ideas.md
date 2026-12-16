@@ -33,8 +33,7 @@ A running checklist of Linux / CLI tools and workflows to try out and potentiall
 
 - [ ] **`git worktree`** — Check out multiple branches in separate directories at the same time.
   - Try: `git worktree add ../repo-branch <branch>`
-- [ ] **`git rerere`** — Remember and reuse merge/rebase conflict resolutions automatically.
-  - Try: `git config --global rerere.enabled true`
+- [x] **`git rerere`** — Remember and reuse merge/rebase conflict resolutions automatically (enabled in `git/.gitconfig`).
 - [ ] **`git bisect`** — Binary-search commit history to find the commit that introduced a bug.
   - Try: `git bisect start`, `git bisect bad`, `git bisect good <commit>` (or automate with `git bisect run <script>`).
 - [ ] **Bash process substitution `<(...)`** — Pass command output where a filename is expected, with no temp files.
