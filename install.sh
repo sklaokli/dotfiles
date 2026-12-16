@@ -31,6 +31,7 @@ link_file() {
 link_file "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
 link_file "$DOTFILES_DIR/bash/.profile" "$HOME/.profile"
 link_file "$DOTFILES_DIR/git/.gitconfig" "$HOME/.gitconfig"
+link_file "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
 link_file "$DOTFILES_DIR/doc/packages.txt" "$HOME/doc/packages.txt"
 
 for script in "$DOTFILES_DIR"/bin/*; do

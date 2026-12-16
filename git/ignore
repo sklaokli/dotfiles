@@ -1,0 +1,9 @@
+# Editors & backups
+*.swp
+*.swo
+*~
+.backup/
+
+# OS metadata
+.DS_Store
+Thumbs.db
