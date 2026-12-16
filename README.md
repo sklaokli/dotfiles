@@ -67,6 +67,9 @@ shfmt -d install.sh bin/*
 ./install.sh   # should report "ok" for every entry
 ```
 
+### Commit convention
+Use [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): description`), e.g. `feat(vim): add minimal .vimrc`, `fix(install): handle spaces in paths`, `docs(readme): update layout table`, `refactor(apt): reorganize package list`, `chore: remove unused alias`.
+
 ### Syncing on another machine
 ```bash
 git pull --rebase
