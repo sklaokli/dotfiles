@@ -109,11 +109,9 @@ for gdir in "${git_dirs[@]}"; do
     fi
 
     details="$branch"
-    if (( ${#notes[@]} > 0 )); then
-        IFS=', '
-        details="${details}, ${notes[*]}"
-        unset IFS
-    fi
+    for note in "${notes[@]}"; do
+        details="${details}, ${note}"
+    done
 
     if (( needs_attention )); then
         print_row "${label} (${details})" "warn"

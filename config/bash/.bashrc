@@ -171,7 +171,8 @@ if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"
 fi
 
-# Startup banner on interactive top-level shells (mute via CTL_NO_BANNER=1 in ~/.bashrc.local)
-if [[ $- == *i* && "${SHLVL:-1}" -eq 1 && -z "${CTL_NO_BANNER:-}" ]] && command -v ctl >/dev/null 2>&1; then
+# Startup banner once per terminal session (mute via CTL_NO_BANNER=1 in ~/.bashrc.local)
+if [[ $- == *i* && -z "${CTL_NO_BANNER:-}" && -z "${CTL_BANNER_SHOWN:-}" ]] && command -v ctl >/dev/null 2>&1; then
+    export CTL_BANNER_SHOWN=1
     ctl sys banner
 fi

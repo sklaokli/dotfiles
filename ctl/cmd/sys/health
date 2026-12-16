@@ -80,6 +80,27 @@ size_to_mib() {
     }'
 }
 
+format_ss_proc() {
+    local raw="${1:-}"
+    if [[ -z "$raw" ]]; then
+        printf '%s' "-"
+        return
+    fi
+    local rest="$raw"
+    local out=""
+    local item=""
+    while [[ "$rest" =~ \(\"([^\"]+)\",pid=([0-9]+) ]]; do
+        item="${BASH_REMATCH[1]} (pid ${BASH_REMATCH[2]})"
+        if [[ -z "$out" ]]; then
+            out="$item"
+        else
+            out="${out}, ${item}"
+        fi
+        rest="${rest#*"${BASH_REMATCH[0]}"}"
+    done
+    printf '%s' "${out:-$raw}"
+}
+
 # -----------------------------------------------------------------------------
 # Header
 # -----------------------------------------------------------------------------
@@ -330,7 +351,7 @@ if command -v ss >/dev/null 2>&1; then
         print_row "Listening sockets (${port_count} open)" "info"
         printf '    %-6s %-26s %s\n' "PROTO" "LOCAL ADDRESS" "PROCESS"
         printf '%s\n' "$ports_out" | head -n 10 | while read -r netid _ _ _ local_addr _ proc; do
-            printf '    %-6s %-26s %s\n' "$netid" "$local_addr" "${proc:-"-"}"
+            printf '    %-6s %-26s %s\n' "$netid" "$local_addr" "$(format_ss_proc "${proc:-}")"
         done
         if (( port_count > 10 )); then
             printf '    ... and %d more (run: ss -tulnp)\n' "$(( port_count - 10 ))"

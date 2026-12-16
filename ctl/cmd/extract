@@ -115,16 +115,31 @@ for archive in "$@"; do
             ;;
         *.gz)
             out="$(strip_ext "$(basename -- "$archive")")"
+            if [[ -e "$out" ]]; then
+                printf 'Output already exists (skipping): %s\n' "$out" >&2
+                status=1
+                continue
+            fi
             gzip -dc -- "$archive" > "$out"
             printf 'extract %s -> %s\n' "$archive" "$out"
             ;;
         *.bz2)
             out="$(strip_ext "$(basename -- "$archive")")"
+            if [[ -e "$out" ]]; then
+                printf 'Output already exists (skipping): %s\n' "$out" >&2
+                status=1
+                continue
+            fi
             bzip2 -dc -- "$archive" > "$out"
             printf 'extract %s -> %s\n' "$archive" "$out"
             ;;
         *.xz)
             out="$(strip_ext "$(basename -- "$archive")")"
+            if [[ -e "$out" ]]; then
+                printf 'Output already exists (skipping): %s\n' "$out" >&2
+                status=1
+                continue
+            fi
             xz -dc -- "$archive" > "$out"
             printf 'extract %s -> %s\n' "$archive" "$out"
             ;;

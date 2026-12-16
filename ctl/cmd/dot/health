@@ -153,6 +153,36 @@ for script in "$DOTFILES_DIR/ctl/ctl" "${ctl_cmd_files[@]}"; do
     fi
 done
 
+print_section "Conventions"
+for script in "${ctl_cmd_files[@]}"; do
+    [[ -f "$script" ]] || continue
+    rel_cmd="${script#"$DOTFILES_DIR/ctl/cmd"/}"
+    label="$(rel_repo "$script")"
+    conv_errors=()
+
+    IFS='/' read -r -a parts <<< "$rel_cmd"
+    if (( ${#parts[@]} > 2 )); then
+        conv_errors+=("max depth is 2 levels (got ${#parts[@]})")
+    fi
+    for seg in "${parts[@]}"; do
+        if [[ ! "$seg" =~ ^[a-z0-9]+$ ]]; then
+            conv_errors+=("segment '${seg}' must be a single lowercase word (no hyphens or extensions)")
+        fi
+    done
+    if ! head -n 5 "$script" | grep -qE '^# desc:[[:space:]]+[^[:space:]]'; then
+        conv_errors+=("missing '# desc: <summary>' header comment")
+    fi
+
+    if (( ${#conv_errors[@]} == 0 )); then
+        print_row "${label}" "ok"
+    else
+        print_row "${label}" "fail"
+        for err in "${conv_errors[@]}"; do
+            printf '    %s\n' "$err"
+        done
+    fi
+done
+
 print_section "Symlinks"
 check_link "$DOTFILES_DIR/config/bash/.bashrc" "$HOME/.bashrc"
 check_link "$DOTFILES_DIR/config/bash/.bash_aliases" "$HOME/.bash_aliases"
