@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: bak <path>...
+
+Create timestamped backup copies (<path>.bak.<YYYYMMDDHHMMSS>) of one or
+more files or directories.
+EOF
+}
+
+if (( $# == 0 )); then
+    usage >&2
+    exit 2
+fi
+
+case "$1" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+timestamp="$(date +%Y%m%d%H%M%S)"
+status=0
+
+for arg in "$@"; do
+    path="${arg%/}"
+    if [[ -z "$path" ]]; then
+        printf 'Invalid path: %s\n' "$arg" >&2
+        status=1
+        continue
+    fi
+
+    if [[ ! -e "$path" && ! -L "$path" ]]; then
+        printf 'Not found: %s\n' "$path" >&2
+        status=1
+        continue
+    fi
+
+    dst="${path}.bak.${timestamp}"
+    n=1
+    while [[ -e "$dst" || -L "$dst" ]]; do
+        dst="${path}.bak.${timestamp}.${n}"
+        (( n += 1 ))
+    done
+
+    cp -a -- "$path" "$dst"
+    printf 'backup  %s -> %s\n' "$path" "$dst"
+done
+
+exit "$status"

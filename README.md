@@ -61,6 +61,11 @@ find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" -maxdepth 1 -xtype l
 
 ### Validating before committing
 ```bash
+dotcheck
+```
+
+Or run the individual checks manually:
+```bash
 bash -n install.sh bash/.bashrc bash/.bash_aliases bash/.profile
 shellcheck install.sh bin/*
 shfmt -d install.sh bin/*

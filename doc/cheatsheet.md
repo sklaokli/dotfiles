@@ -6,7 +6,9 @@ Quick reference for custom scripts, aliases, and defaults configured in this rep
 
 | Command | Usage | What it does |
 | --- | --- | --- |
+| `bak` | `bak <path>...` | Creates timestamped backup copies (`<path>.bak.<YYYYMMDDHHMMSS>`) of files or directories using `cp -a`. |
 | `cat-tree` | `cat-tree [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
+| `dotcheck` | `dotcheck` | Validates the dotfiles repo: shell syntax, ShellCheck, `bin/*` executable permissions, expected symlinks, dangling symlinks, and Git status. |
 | `wsl-docker-fix` | `wsl-docker-fix` | Idempotently inserts an `iptables` NAT `DOCKER` `RETURN` rule for loopback `127.0.0.1:443` traffic on WSL (requires active `docker` systemd service and `sudo`). |
 
 ## Bash Aliases (`bash/.bash_aliases`)

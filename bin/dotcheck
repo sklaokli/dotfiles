@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: dotcheck [-h|--help]
+
+Validate the dotfiles repository: shell syntax, ShellCheck, executable
+permissions in bin/, expected symlinks, dangling links, and Git status.
+
+Environment:
+  NO_COLOR=1        Disable colored output
+  CLICOLOR_FORCE=1  Force colored output even when piped
+EOF
+}
+
+if (( $# > 0 )); then
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+fi
+
+SCRIPT_PATH="$(readlink -f -- "$0")"
+DOTFILES_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
+
+COLOR_ENABLED=0
+if [[ -z "${NO_COLOR+x}" ]]; then
+    if [[ -n "${CLICOLOR_FORCE:-}" && "${CLICOLOR_FORCE}" != "0" ]]; then
+        COLOR_ENABLED=1
+    elif [[ -t 1 && -n "${TERM:-}" && "${TERM}" != "dumb" ]]; then
+        COLOR_ENABLED=1
+    fi
+fi
+
+C_RESET=""
+C_BOLD=""
+C_CYAN=""
+C_GREEN=""
+C_RED=""
+C_YELLOW=""
+C_BOLD_GREEN=""
+C_BOLD_RED=""
+if (( COLOR_ENABLED )); then
+    C_RESET=$'\033[0m'
+    C_BOLD=$'\033[1m'
+    C_CYAN=$'\033[1;36m'
+    C_GREEN=$'\033[32m'
+    C_RED=$'\033[31m'
+    C_YELLOW=$'\033[33m'
+    C_BOLD_GREEN=$'\033[1;32m'
+    C_BOLD_RED=$'\033[1;31m'
+fi
+
+passed=0
+failed=0
+skipped=0
+
+rel_repo() {
+    printf '%s' "${1#"$DOTFILES_DIR"/}"
+}
+
+rel_home() {
+    if [[ "$1" == "$HOME"/* ]]; then
+        printf '%s/%s' '~' "${1#"$HOME"/}"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+print_section() {
+    printf '\n%s-- %s --%s\n' "$C_BOLD" "$1" "$C_RESET"
+}
+
+print_pass() {
+    printf '  %s[PASS]%s %s\n' "$C_GREEN" "$C_RESET" "$1"
+    (( passed += 1 ))
+}
+
+print_fail() {
+    printf '  %s[FAIL]%s %s\n' "$C_RED" "$C_RESET" "$1"
+    (( failed += 1 ))
+}
+
+print_skip() {
+    printf '  %s[SKIP]%s %s (%s)\n' "$C_YELLOW" "$C_RESET" "$1" "$2"
+    (( skipped += 1 ))
+}
+
+print_indented() {
+    local line
+    while IFS= read -r line; do
+        printf '    %s\n' "$line"
+    done <<< "$1"
+}
+
+check_syntax() {
+    local file="$1"
+    local label
+    local first_line=""
+    local output=""
+
+    label="$(rel_repo "$file")"
+    IFS= read -r first_line < "$file" || true
+
+    if [[ "$first_line" == "#!/bin/sh"* ]]; then
+        if output="$(sh -n "$file" 2>&1)"; then
+            print_pass "$label"
+        else
+            print_fail "$label"
+            [[ -n "$output" ]] && print_indented "$output"
+        fi
+    else
+        if output="$(bash -n "$file" 2>&1)"; then
+            print_pass "$label"
+        else
+            print_fail "$label"
+            [[ -n "$output" ]] && print_indented "$output"
+        fi
+    fi
+}
+
+check_shellcheck() {
+    local file="$1"
+    local label
+    local output=""
+
+    label="$(rel_repo "$file")"
+    if output="$(shellcheck "$file" 2>&1)"; then
+        print_pass "$label"
+    else
+        print_fail "$label"
+        [[ -n "$output" ]] && print_indented "$output"
+    fi
+}
+
+check_link() {
+    local src="$1"
+    local dst="$2"
+    local dst_label
+    local src_label
+
+    dst_label="$(rel_home "$dst")"
+    src_label="$(rel_repo "$src")"
+
+    if [[ -L "$dst" && "$(readlink -- "$dst")" == "$src" ]]; then
+        print_pass "$dst_label -> $src_label"
+    else
+        print_fail "$dst_label"
+        if [[ -L "$dst" ]]; then
+            printf '    Expected: %s\n' "$src"
+            printf '    Actual:   %s\n' "$(readlink -- "$dst")"
+        elif [[ -e "$dst" ]]; then
+            printf '    Expected symlink to %s, found regular file/dir\n' "$src"
+        else
+            printf '    Missing symlink to %s (run ./install.sh)\n' "$src"
+        fi
+    fi
+}
+
+printf '\n%s== Dotfiles Check ==%s\n' "$C_CYAN" "$C_RESET"
+
+print_section "Syntax"
+for file in \
+    "$DOTFILES_DIR/install.sh" \
+    "$DOTFILES_DIR/bash/.bashrc" \
+    "$DOTFILES_DIR/bash/.bash_aliases" \
+    "$DOTFILES_DIR/bash/.profile" \
+    "$DOTFILES_DIR"/bin/*; do
+    [[ -f "$file" ]] || continue
+    check_syntax "$file"
+done
+
+print_section "ShellCheck"
+if command -v shellcheck >/dev/null 2>&1; then
+    for file in "$DOTFILES_DIR/install.sh" "$DOTFILES_DIR"/bin/*; do
+        [[ -f "$file" ]] || continue
+        check_shellcheck "$file"
+    done
+else
+    print_skip "shellcheck" "not installed"
+fi
+
+print_section "Permissions"
+for script in "$DOTFILES_DIR"/bin/*; do
+    [[ -f "$script" ]] || continue
+    label="$(rel_repo "$script")"
+    if [[ -x "$script" ]]; then
+        print_pass "$label (+x)"
+    else
+        print_fail "$label"
+        printf '    Missing executable permission (run chmod +x %s)\n' "$label"
+    fi
+done
+
+print_section "Symlinks"
+check_link "$DOTFILES_DIR/bash/.bashrc" "$HOME/.bashrc"
+check_link "$DOTFILES_DIR/bash/.bash_aliases" "$HOME/.bash_aliases"
+check_link "$DOTFILES_DIR/bash/.profile" "$HOME/.profile"
+check_link "$DOTFILES_DIR/git/.gitconfig" "$HOME/.gitconfig"
+check_link "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
+for script in "$DOTFILES_DIR"/bin/*; do
+    [[ -f "$script" ]] || continue
+    check_link "$script" "$HOME/.local/bin/$(basename -- "$script")"
+done
+
+print_section "Dangling symlinks"
+search_dirs=()
+for dir in "$HOME" "$HOME/.local/bin" "$HOME/.config/git"; do
+    [[ -d "$dir" ]] && search_dirs+=("$dir")
+done
+
+if (( ${#search_dirs[@]} > 0 )); then
+    dangling="$(find "${search_dirs[@]}" -maxdepth 1 -xtype l 2>/dev/null || true)"
+    if [[ -n "$dangling" ]]; then
+        print_fail "dangling symlinks"
+        print_indented "$dangling"
+    else
+        print_pass "no dangling symlinks"
+    fi
+fi
+
+print_section "Git status"
+git_lines="$(git -C "$DOTFILES_DIR" status -sb)"
+while IFS= read -r line; do
+    printf '  %s\n' "$line"
+done <<< "$git_lines"
+
+printf '\n'
+if (( skipped > 0 )); then
+    printf '  Checks: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$skipped"
+else
+    printf '  Checks: %d passed, %d failed\n' "$passed" "$failed"
+fi
+
+if (( failed == 0 )); then
+    printf '  %sAll dotfiles checks passed.%s\n' "$C_BOLD_GREEN" "$C_RESET"
+    exit 0
+fi
+
+printf '  %sDotfiles checks failed (%d).%s\n' "$C_BOLD_RED" "$failed" "$C_RESET"
+exit 1
