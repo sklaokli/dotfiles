@@ -1,0 +1,25 @@
+#!/bin/sh
+
+set -eu
+
+if ! systemctl is-active --quiet docker; then
+    echo "Docker is not running."
+    exit 1
+fi
+
+if sudo iptables -t nat -C DOCKER \
+    -s 127.0.0.1/32 \
+    -d 127.0.0.1/32 \
+    -p tcp --dport 443 \
+    -j RETURN 2>/dev/null
+then
+    echo "WSL Docker workaround already applied."
+else
+    sudo iptables -t nat -I DOCKER 1 \
+        -s 127.0.0.1/32 \
+        -d 127.0.0.1/32 \
+        -p tcp --dport 443 \
+        -j RETURN
+
+    echo "WSL Docker workaround applied."
+fi

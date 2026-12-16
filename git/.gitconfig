@@ -1,0 +1,7 @@
+[user]
+	name = sklaokli
+	email = sklaokli@gmail.com
+[init]
+	defaultBranch = main
+[core]
+	editor = vim
