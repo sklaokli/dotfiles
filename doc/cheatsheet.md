@@ -11,11 +11,11 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 | `ctl help` | `ctl help [subject]` | Dynamically lists available commands and descriptions. |
 | `ctl auth health` | `ctl auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
 | `ctl dot health` | `ctl dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
-| `ctl dot info` | `ctl dot info [--extra]` | Shows tracked `apt` packages (installed vs. missing), local `~/.local/bin` binaries, linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
+| `ctl dot info` | `ctl dot info [--all]` | Shows tracked `apt` packages (installed vs. missing), local `~/.local/bin` binaries, linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
 | `ctl dot sync` | `ctl dot sync [--dry-run] [--quiet]` | Syncs `config/apt/packages.txt` with manually installed `apt` packages (excluding `config/apt/packages.ignore`). |
 | `ctl dump` | `ctl dump [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
 | `ctl git status` | `ctl git status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
-| `ctl sandbox` | `ctl sandbox [--tmp] [--ro] [--no-net] [--root] <preset\|image> [cmd...]` | Launches a disposable `--rm` Docker dev sandbox as your host UID:GID (`debian`, `ubuntu`, `alpine`, `python`, `node`, `go`, `rust`, `c`, or any image). |
+| `ctl sandbox` | `ctl sandbox [--volume <name>] [--list] [--remove <name>...\|--all] [--offline] [--root] <preset\|image> [cmd...]` | Launches an empty, isolated, disposable `--rm` Docker container (wiped on exit unless `--volume <name>` is given). |
 | `ctl sys banner` | `ctl sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`CTL_NO_BANNER=1` to mute). |
 | `ctl sys clean` | `ctl sys clean [--dry-run]` | Safe interactive cleanup companion to `ctl sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
 | `ctl sys health` | `ctl sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |

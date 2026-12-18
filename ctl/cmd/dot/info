@@ -7,17 +7,17 @@ SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
 DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
-SHOW_EXTRA=0
+SHOW_ALL=0
 
 usage() {
     cat <<EOF
-Usage: ${CMD_NAME} [--extra] [-h|--help]
+Usage: ${CMD_NAME} [--all] [-h|--help]
 
 Show the live state of everything managed by dotfiles: tracked apt
 packages, linked configs, local override files, and effective settings.
 
 Options:
-  --extra           Also list manually installed apt tools not in packages.txt
+  --all             Also list manually installed apt tools not in packages.txt
   -h, --help        Show this help message
 
 Environment:
@@ -28,8 +28,8 @@ EOF
 
 while (( $# > 0 )); do
     case "$1" in
-        --extra)
-            SHOW_EXTRA=1
+        --all)
+            SHOW_ALL=1
             ;;
         -h|--help)
             usage
@@ -132,8 +132,8 @@ else
                 )
         )
         if (( ${#extra_pkgs[@]} > 0 )); then
-            print_row "Other manual apt packages (${#extra_pkgs[@]}, use --extra)" "info"
-            if (( SHOW_EXTRA )); then
+            print_row "Other manual apt packages (${#extra_pkgs[@]}, use --all)" "info"
+            if (( SHOW_ALL )); then
                 for ep in "${extra_pkgs[@]}"; do
                     printf '    %s\n' "$ep"
                 done

@@ -75,9 +75,11 @@ find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh" -maxdepth 1 -xt
   - **No `.sh` extension** on executables in `ctl/cmd/`; reserve `.sh` strictly for sourced libraries in `ctl/lib/`.
   - **Short singular subjects** (`auth`, `dot`, `git`, `sys`, `wsl`) and **consistent shared actions** (`health` for read-only diagnostics, `info` for inventory, `status` for state overview, `clean` for removal, `fix` for workarounds). Never repeat the subject inside the action.
 - **Flags & contract**:
-  - Long `--kebab-case` flags (`--dry-run`, `--delete`, `--offline`, `--root`) and `-h`/`--help` via `CTL_CMD`.
+  - Long-only `--kebab-case` flags; `-h` (for `--help`) is the only single-letter short flag, and `-h, --help` is always listed last under `Options:`.
+  - Value flags accept both `--flag value` and `--flag=value`.
+  - Reuse standard flag names for the same meaning: `--all` (expand full details), `--offline` (skip/disable network), `--dry-run` (preview without changes), `--quiet` (suppress output), `--list` (list saved items).
   - Line 2 has `# desc: <summary>` (powers `ctl help`).
-  - Destructive actions stay safe by default (dry-run, explicit flag, or confirmation prompt).
+  - Destructive or elevated actions require an explicit flag or confirmation prompt (`--kill`, `--root`).
   - Status/dashboard commands source `ctl/lib/style.sh`; file/pipe utilities output plain text.
 
 ### Validating before committing

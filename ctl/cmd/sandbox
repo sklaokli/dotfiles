@@ -1,51 +1,211 @@
 #!/usr/bin/env bash
-# desc: Launch a disposable Docker dev sandbox for a language or image
+# desc: Launch an isolated, disposable Docker sandbox container
 set -euo pipefail
 
 CMD_NAME="${CTL_CMD:-ctl sandbox}"
+SCRIPT_PATH="$(readlink -f -- "$0")"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)}"
 
-USE_TMP=0
-READ_ONLY=0
-NO_NET=0
+VOLUME_NAME=""
+LIST_VOLUMES=0
+REMOVE_MODE=0
+REMOVE_ALL=0
+OFFLINE=0
 AS_ROOT=0
+declare -a REMOVE_NAMES=()
+declare -a POSITIONAL=()
 
 usage() {
     cat <<EOF
-Usage: ${CMD_NAME} [--tmp] [--ro] [--no-net] [--root] <preset|image> [cmd...]
+Usage: ${CMD_NAME} [--volume <name>] [--offline] [--root] <preset|image> [cmd...]
+       ${CMD_NAME} --list
+       ${CMD_NAME} --remove <name>... | --remove --all
 
-Launch a disposable (--rm) Docker container with \$PWD mounted at /work.
-Runs as your host UID:GID by default so files created in /work stay owned
-by you (use --root if you need apt-get or root privileges inside).
+Launch an empty, isolated, disposable (--rm) Docker container. By default
+no host folders are mounted and everything inside /work is wiped on exit.
 
 Presets:
-  debian      debian:trixie
-  ubuntu      ubuntu:24.04
-  alpine      alpine:latest
-  python      python:3.13-slim
-  node        node:22-slim
-  go          golang:1.24
-  rust        rust:slim
-  c           gcc:latest
+  debian              debian:trixie
+  ubuntu              ubuntu:24.04
+  alpine              alpine:latest
+  python              python:3.13-slim
+  node                node:22-slim
+  go                  golang:1.24
+  rust                rust:slim
+  c                   gcc:latest
 
 Options:
-  --tmp       Create a fresh scratch directory in ~/tmp/sandbox-* and mount it
-  --ro        Mount the workspace directory read-only
-  --no-net    Disable network access inside the container
-  --root      Run as root inside the container (needed for apt-get, etc.)
-  -h, --help  Show this help message
+  --volume <name>     Create or reuse ~/tmp/sandbox-<name> at /work (kept on exit)
+  --list              List saved ~/tmp/sandbox-* folders and exit
+  --remove <name>...  Prompt and remove one or more ~/tmp/sandbox-<name> folders
+  --all               With --remove, target all saved ~/tmp/sandbox-* folders
+  --offline           Disable network access inside the container
+  --root              Run as root inside the container (needed for apt-get, etc.)
+  -h, --help          Show this help message
 EOF
+}
+
+normalize_volume_name() {
+    local raw="$1"
+    local vol="${raw#sandbox-}"
+    if [[ -z "$vol" || "$vol" == "." || "$vol" == ".." || ! "$vol" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+        printf 'Invalid volume name: %s (use letters, digits, ., _, or -)\n' "$raw" >&2
+        return 1
+    fi
+    printf '%s' "$vol"
+}
+
+list_volumes() {
+    export LC_ALL=C
+    # shellcheck source=../lib/style.sh
+    . "$DOTFILES_DIR/ctl/lib/style.sh"
+
+    local tilde='~'
+    print_header "Sandbox Volumes" "${tilde}/tmp/sandbox-*"
+    print_section "Saved Folders"
+
+    local -a dirs=()
+    if [[ -d "$HOME/tmp" ]]; then
+        local entry
+        for entry in "$HOME/tmp"/sandbox-*; do
+            [[ -d "$entry" ]] && dirs+=("$entry")
+        done
+    fi
+
+    if (( ${#dirs[@]} == 0 )); then
+        print_row "No saved sandbox folders" "info"
+        return 0
+    fi
+
+    printf '    %-20s %-10s %s\n' "NAME" "SIZE" "MODIFIED"
+    local dir base short sz mtime
+    for dir in "${dirs[@]}"; do
+        base="$(basename -- "$dir")"
+        short="${base#sandbox-}"
+        sz="$(du -sh "$dir" 2>/dev/null | awk '{print $1}')"
+        mtime="$(stat -c '%y' "$dir" 2>/dev/null | cut -d. -f1 | cut -c1-16)"
+        printf '    %-20s %-10s %s\n' "$short" "${sz:-?}" "${mtime:-?}"
+    done
+    printf '\n  Resume with: %s --volume <name> <preset>\n' "$CMD_NAME"
+}
+
+remove_volumes() {
+    export LC_ALL=C
+    # shellcheck source=../lib/style.sh
+    . "$DOTFILES_DIR/ctl/lib/style.sh"
+
+    local tilde='~'
+    local -a targets=()
+    local -a target_names=()
+    local -A seen=()
+    local had_error=0
+
+    if (( REMOVE_ALL )); then
+        if [[ -d "$HOME/tmp" ]]; then
+            local entry base short
+            for entry in "$HOME/tmp"/sandbox-*; do
+                [[ -d "$entry" ]] || continue
+                base="$(basename -- "$entry")"
+                short="${base#sandbox-}"
+                targets+=("$entry")
+                target_names+=("$short")
+            done
+        fi
+    else
+        local raw vol dir
+        for raw in "${REMOVE_NAMES[@]}"; do
+            if ! vol="$(normalize_volume_name "$raw")"; then
+                had_error=1
+                continue
+            fi
+            [[ -n "${seen[$vol]:-}" ]] && continue
+            seen[$vol]=1
+            dir="$HOME/tmp/sandbox-${vol}"
+            if [[ ! -d "$dir" ]]; then
+                printf 'Not found: %s/tmp/sandbox-%s\n' "$tilde" "$vol" >&2
+                had_error=1
+                continue
+            fi
+            targets+=("$dir")
+            target_names+=("$vol")
+        done
+    fi
+
+    if (( ${#targets[@]} == 0 )); then
+        if (( had_error )); then
+            return 1
+        fi
+        print_header "Remove Sandbox Volumes" "${tilde}/tmp/sandbox-*"
+        print_section "Targets"
+        print_row "No saved sandbox folders to remove" "info"
+        return 0
+    fi
+
+    print_header "Remove Sandbox Volumes" "${tilde}/tmp/sandbox-*"
+    print_section "Targets"
+
+    local i sz
+    for (( i = 0; i < ${#targets[@]}; i++ )); do
+        sz="$(du -sh "${targets[i]}" 2>/dev/null | awk '{print $1}')"
+        printf '  %s/tmp/sandbox-%s (%s)\n' "$tilde" "${target_names[i]}" "${sz:-?}"
+    done
+
+    printf '\n  Remove %d sandbox folder(s)? [y/N] ' "${#targets[@]}"
+    local reply=""
+    if ! read -r reply; then
+        printf '\n'
+    fi
+
+    case "$reply" in
+        y|Y|yes|YES)
+            print_section "Removed"
+            for (( i = 0; i < ${#targets[@]}; i++ )); do
+                if rm -rf -- "${targets[i]}"; then
+                    print_row "Removed ${target_names[i]}" "ok"
+                else
+                    print_row "Failed to remove ${target_names[i]}" "fail"
+                    had_error=1
+                fi
+            done
+            ;;
+        *)
+            print_row "Removal cancelled" "skip"
+            ;;
+    esac
+
+    return "$had_error"
 }
 
 while (( $# > 0 )); do
     case "$1" in
-        --tmp)
-            USE_TMP=1
+        --volume)
+            if (( $# < 2 )); then
+                printf 'Option --volume requires a name.\n' >&2
+                usage >&2
+                exit 2
+            fi
+            VOLUME_NAME="$2"
+            shift
             ;;
-        --ro)
-            READ_ONLY=1
+        --volume=*)
+            VOLUME_NAME="${1#--volume=}"
             ;;
-        --no-net)
-            NO_NET=1
+        --list)
+            LIST_VOLUMES=1
+            ;;
+        --remove)
+            REMOVE_MODE=1
+            ;;
+        --remove=*)
+            REMOVE_MODE=1
+            REMOVE_NAMES+=("${1#--remove=}")
+            ;;
+        --all)
+            REMOVE_ALL=1
+            ;;
+        --offline)
+            OFFLINE=1
             ;;
         --root)
             AS_ROOT=1
@@ -56,6 +216,7 @@ while (( $# > 0 )); do
             ;;
         --)
             shift
+            POSITIONAL+=("$@")
             break
             ;;
         -*)
@@ -64,11 +225,40 @@ while (( $# > 0 )); do
             exit 2
             ;;
         *)
-            break
+            POSITIONAL+=("$1")
+            if (( ! REMOVE_MODE )); then
+                shift
+                POSITIONAL+=("$@")
+                break
+            fi
             ;;
     esac
     shift
 done
+
+if (( LIST_VOLUMES )); then
+    list_volumes
+    exit 0
+fi
+
+if (( REMOVE_MODE )); then
+    REMOVE_NAMES+=("${POSITIONAL[@]}")
+    if (( ! REMOVE_ALL && ${#REMOVE_NAMES[@]} == 0 )); then
+        printf 'Option --remove requires at least one volume name or --all.\n' >&2
+        usage >&2
+        exit 2
+    fi
+    remove_volumes
+    exit $?
+fi
+
+if (( REMOVE_ALL )); then
+    printf 'Option --all can only be used with --remove.\n' >&2
+    usage >&2
+    exit 2
+fi
+
+set -- "${POSITIONAL[@]}"
 
 if (( $# == 0 )); then
     usage >&2
@@ -95,20 +285,23 @@ case "$target" in
     *)      image="$target" ;;
 esac
 
-if (( USE_TMP )); then
-    mkdir -p "$HOME/tmp"
-    work_dir="$(mktemp -d "$HOME/tmp/sandbox-${target//[^a-zA-Z0-9._-]/-}-XXXXXX")"
-    printf 'Sandbox workspace: %s\n' "$work_dir"
+safe_target="$(printf '%s' "${target%%:*}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | sed 's/^-//; s/-$//' | cut -c1-50)"
+safe_target="${safe_target:-dev}"
+sandbox_host="sandbox-${safe_target}"
+
+if (( AS_ROOT )); then
+    sandbox_user="root"
+    prompt_color='1;31'
+    work_tmpfs="/work:rw,exec,mode=0755"
 else
-    work_dir="$PWD"
+    sandbox_user="$(id -un)"
+    prompt_color='1;33'
+    work_tmpfs="/work:rw,exec,uid=$(id -u),gid=$(id -g),mode=0755"
 fi
 
-mount_opts="rw"
-if (( READ_ONLY )); then
-    mount_opts="ro"
-fi
+sandbox_ps1="\[\033[${prompt_color}m\]${sandbox_user}@${sandbox_host}\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\\\$ "
 
-docker_args=(run --rm)
+docker_args=(run --rm --hostname "$sandbox_host" -e "USER=${sandbox_user}" -e "PS1=${sandbox_ps1}")
 if [[ -t 0 && -t 1 ]]; then
     docker_args+=(-it)
 else
@@ -117,8 +310,21 @@ fi
 if (( ! AS_ROOT )); then
     docker_args+=(-u "$(id -u):$(id -g)" -e HOME=/tmp)
 fi
-docker_args+=(-v "${work_dir}:/work:${mount_opts}" -w /work)
-if (( NO_NET )); then
+
+if [[ -n "$VOLUME_NAME" ]]; then
+    if ! vol="$(normalize_volume_name "$VOLUME_NAME")"; then
+        exit 2
+    fi
+    work_dir="$HOME/tmp/sandbox-${vol}"
+    mkdir -p "$work_dir"
+    printf 'Sandbox volume: %s\n' "$work_dir"
+    docker_args+=(-v "${work_dir}:/work:rw")
+else
+    docker_args+=(--tmpfs "$work_tmpfs")
+fi
+
+docker_args+=(-w /work)
+if (( OFFLINE )); then
     docker_args+=(--network none)
 fi
 
@@ -129,4 +335,4 @@ fi
 if [[ "$image" == alpine* ]]; then
     exec docker "${docker_args[@]}" "$image" sh
 fi
-exec docker "${docker_args[@]}" "$image" bash
+exec docker "${docker_args[@]}" -e "PROMPT_COMMAND=PS1='${sandbox_ps1}'; unset PROMPT_COMMAND" "$image" bash
