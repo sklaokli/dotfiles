@@ -1,0 +1,11 @@
+# Manually marked apt packages excluded from config/apt/packages.txt
+# during `ctl dot sync` (e.g. Debian base packages or machine-only tools).
+bash-completion
+ca-certificates
+dbus
+gcc-14-base
+locales
+openssh-client
+openssl-provider-legacy
+readline-common
+whiptail

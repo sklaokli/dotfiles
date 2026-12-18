@@ -108,18 +108,24 @@ else
             ver="${q#*|}"
             ver="${ver%%-*}"
             print_row "${pkg} (${ver})" "ok"
+        elif bin_path="$(command -v "$pkg" 2>/dev/null)"; then
+            print_row "${pkg} ($(rel_home "$bin_path"), not via apt)" "info"
         else
             print_row "${pkg} (not installed)" "warn"
         fi
     done
 
     if command -v apt-mark >/dev/null 2>&1; then
+        ignore_file="$DOTFILES_DIR/config/apt/packages.ignore"
         mapfile -t extra_pkgs < <(
             comm -23 \
                 <(apt-mark showmanual 2>/dev/null | grep -v '^lib' | sort) \
                 <(
                     {
                         printf '%s\n' "${tracked_pkgs[@]}"
+                        if [[ -f "$ignore_file" ]]; then
+                            sed -E 's/#.*//; s/^[[:space:]]+//; s/[[:space:]]+$//; /^$/d' "$ignore_file"
+                        fi
                         dpkg-query -W -f='${Package}\t${Priority}\n' 2>/dev/null |
                             awk '$2=="required" || $2=="important" {print $1}'
                     } | sort -u
@@ -139,7 +145,30 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# 2. Linked Configs
+# 2. Local Binaries (~/.local/bin, outside apt)
+# -----------------------------------------------------------------------------
+print_section "Local Binaries (${tilde}/.local/bin)"
+
+local_bin_found=0
+if [[ -d "$HOME/.local/bin" ]]; then
+    for entry in "$HOME/.local/bin"/*; do
+        [[ -e "$entry" || -L "$entry" ]] || continue
+        bname="$(basename -- "$entry")"
+        [[ "$bname" == "ctl" ]] && continue
+        local_bin_found=1
+        if [[ -L "$entry" ]]; then
+            print_row "${bname} -> $(rel_home "$(readlink -- "$entry")")" "info"
+        else
+            print_row "${bname} (standalone binary)" "info"
+        fi
+    done
+fi
+if (( ! local_bin_found )); then
+    print_row "None (only ctl)" "info"
+fi
+
+# -----------------------------------------------------------------------------
+# 3. Linked Configs
 # -----------------------------------------------------------------------------
 print_section "Linked Configs"
 

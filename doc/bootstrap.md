@@ -41,9 +41,21 @@ exec bash -l
 
 ## 5. Post-install machine setup
 
+- **GitHub CLI (`gh`) official `apt` repo** (optional — gives the latest `gh` release via `apt` instead of Debian's older package):
+  ```bash
+  sudo mkdir -p -m 755 /etc/apt/keyrings
+  curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+  sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+  sudo apt-get update && sudo apt-get install -y gh
+  ```
 - **GitHub CLI (`gh`) login** (optional — lets you manage repos/PRs and upload SSH keys from CLI):
   ```bash
   gh auth login
+  ```
+- **Auto-record `apt` packages** (optional — runs `ctl dot sync --quiet` after every `apt install`/`remove`):
+  ```bash
+  echo 'DPkg::Post-Invoke { "if [ -x /home/sklaokli/src/dotfiles/ctl/cmd/dot/sync ]; then su -s /bin/sh sklaokli -c '\''/home/sklaokli/src/dotfiles/ctl/cmd/dot/sync --quiet'\'' || true; fi"; };' | sudo tee /etc/apt/apt.conf.d/99-dotfiles-packages >/dev/null
   ```
 - **Docker without `sudo`** (if using local Docker):
   ```bash

@@ -56,7 +56,7 @@ Some tools overwrite symlinks with regular files. Re-run `./install.sh` periodic
 - **Alias**: edit `config/bash/.bash_aliases` and run `source ~/.bashrc`.
 - **Subcommand under `ctl`**: create an executable script in `ctl/cmd/<name>` or `ctl/cmd/<subject>/<action>` with `# desc: ...` on line 2 and run `chmod +x` — `ctl` discovers and tab-completes it automatically (no `install.sh` re-run needed).
 - **Config file**: add it under `config/<tool>/` (e.g., `config/vim/.vimrc`), add a `link_file` entry in `install.sh` (and `ctl/cmd/dot/health`), and run `./install.sh`.
-- **`apt` package**: add it alphabetically to `config/apt/packages.txt` (blank lines and `#` comments are ignored) and run `./install.sh --packages`.
+- **`apt` package**: add it to `config/apt/packages.txt` (or run `ctl dot sync` after `sudo apt install`), and put packages to skip from auto-sync in `config/apt/packages.ignore`.
 
 ### Removing or renaming tracked files
 `install.sh` does not delete old links. After removing or renaming a file in the repo (and updating `install.sh` if needed), check for and delete dangling symlinks:
@@ -68,7 +68,7 @@ find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh" -maxdepth 1 -xt
 ### `ctl` command conventions
 `ctl` uses a **subject-first** (`ctl <subject> <action>`) grammar with **single-word commands**, similar to `docker` and `gh`:
 - **Placement**:
-  - **Subject folder (`ctl/cmd/<subject>/<action>`)** for domain, tool, or platform commands (`auth/health`, `dot/health`, `dot/info`, `git/status`, `sys/banner`, `sys/clean`, `sys/health`, `sys/info`, `sys/port`, `wsl/fix`). Max depth is 2 levels.
+  - **Subject folder (`ctl/cmd/<subject>/<action>`)** for domain, tool, or platform commands (`auth/health`, `dot/health`, `dot/info`, `dot/sync`, `git/status`, `sys/banner`, `sys/clean`, `sys/health`, `sys/info`, `sys/port`, `wsl/fix`). Max depth is 2 levels.
   - **Flat (`ctl/cmd/<name>`)** for general-purpose file or dev utilities (`dump`, `sandbox`).
 - **Naming**:
   - **Single lowercase word** per segment, full words (avoid hyphens or abbreviations in command names; push specifics into `--flags`, e.g., `ctl wsl fix --docker`, `ctl sys clean --dry-run`).

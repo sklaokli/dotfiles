@@ -16,4 +16,5 @@ shellcheck
 shfmt
 sudo
 tree
+valgrind
 vim
