@@ -68,12 +68,12 @@ find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh" -maxdepth 1 -xt
 ### `ctl` command conventions
 `ctl` uses a **subject-first** (`ctl <subject> <action>`) grammar with **single-word commands**, similar to `docker` and `gh`:
 - **Placement**:
-  - **Subject folder (`ctl/cmd/<subject>/<action>`)** for domain, tool, or platform commands (`auth/health`, `dot/health`, `git/status`, `git/prune`, `sys/banner`, `sys/clean`, `sys/health`, `sys/port`, `wsl/fix`). Max depth is 2 levels.
-  - **Flat (`ctl/cmd/<name>`)** for general-purpose file or dev utilities (`backup`, `dump`, `extract`, `sandbox`).
+  - **Subject folder (`ctl/cmd/<subject>/<action>`)** for domain, tool, or platform commands (`auth/health`, `dot/health`, `dot/info`, `git/status`, `sys/banner`, `sys/clean`, `sys/health`, `sys/info`, `sys/port`, `wsl/fix`). Max depth is 2 levels.
+  - **Flat (`ctl/cmd/<name>`)** for general-purpose file or dev utilities (`dump`, `sandbox`).
 - **Naming**:
-  - **Single lowercase word** per segment, full words (avoid hyphens or abbreviations in command names; push specifics into `--flags`, e.g., `ctl wsl fix --docker`, `ctl git prune --delete`).
+  - **Single lowercase word** per segment, full words (avoid hyphens or abbreviations in command names; push specifics into `--flags`, e.g., `ctl wsl fix --docker`, `ctl sys clean --dry-run`).
   - **No `.sh` extension** on executables in `ctl/cmd/`; reserve `.sh` strictly for sourced libraries in `ctl/lib/`.
-  - **Short singular subjects** (`auth`, `dot`, `git`, `sys`, `wsl`) and **consistent shared actions** (`health` for read-only diagnostics, `status` for state overview, `clean`/`prune` for removal, `fix` for workarounds). Never repeat the subject inside the action.
+  - **Short singular subjects** (`auth`, `dot`, `git`, `sys`, `wsl`) and **consistent shared actions** (`health` for read-only diagnostics, `info` for inventory, `status` for state overview, `clean` for removal, `fix` for workarounds). Never repeat the subject inside the action.
 - **Flags & contract**:
   - Long `--kebab-case` flags (`--dry-run`, `--delete`, `--offline`, `--root`) and `-h`/`--help` via `CTL_CMD`.
   - Line 2 has `# desc: <summary>` (powers `ctl help`).

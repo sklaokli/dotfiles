@@ -10,12 +10,9 @@ Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subco
 | --- | --- | --- |
 | `ctl help` | `ctl help [subject]` | Dynamically lists available commands and descriptions. |
 | `ctl auth health` | `ctl auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
-| `ctl backup` | `ctl backup <path>...` | Creates timestamped backup copies (`<path>.bak.<YYYYMMDDHHMMSS>`) of files or directories using `cp -a`. |
 | `ctl dot health` | `ctl dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
 | `ctl dot info` | `ctl dot info [--extra]` | Shows tracked `apt` packages (installed vs. missing), linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
 | `ctl dump` | `ctl dump [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
-| `ctl extract` | `ctl extract <archive>...` | Tarbomb-safe universal unpacker (`.tar.*`, `.zip`, `.gz`, `.bz2`, `.xz`); puts multi-entry archives into a subfolder automatically. |
-| `ctl git prune` | `ctl git prune [--fetch] [--delete]` | Lists (or with `--delete`, safely removes) local branches whose remote tracking branch is `[gone]`. |
 | `ctl git status` | `ctl git status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
 | `ctl sandbox` | `ctl sandbox [--tmp] [--ro] [--no-net] [--root] <preset\|image> [cmd...]` | Launches a disposable `--rm` Docker dev sandbox as your host UID:GID (`debian`, `ubuntu`, `alpine`, `python`, `node`, `go`, `rust`, `c`, or any image). |
 | `ctl sys banner` | `ctl sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`CTL_NO_BANNER=1` to mute). |
