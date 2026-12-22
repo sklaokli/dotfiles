@@ -33,6 +33,7 @@ All managed configs and packages live under `config/`:
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
 | `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, minimal chrome) |
+| `config/nvim/init.lua` | `~/.config/nvim/init.lua` | Minimal zero-plugin Neovim config (Wayland clipboard, `rg` grep) |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
@@ -69,6 +70,7 @@ Never commit secrets or host-specific settings. Use these untracked files instea
 - `~/.gitconfig.local` — included at the end of `~/.gitconfig` (work email, signing key, etc.)
 - `~/.ssh/config.local` — included at the top of `~/.ssh/config` (private/work hosts)
 - `~/.config/ghostty/local` — optional override loaded at the end of `~/.config/ghostty/config` (e.g. display-specific `font-size`)
+- `~/.config/nvim/local.lua` — optional override loaded at the end of `~/.config/nvim/init.lua`
 
 ## Maintenance
 
