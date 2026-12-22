@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Shared SysV / OpenRC boot-style output helpers for ctl subcommands.
+# Shared SysV / OpenRC boot-style output helpers for dt subcommands.
 
-CTL_COLOR_ENABLED=0
+DT_COLOR_ENABLED=0
 if [[ -z "${NO_COLOR+x}" ]]; then
     if [[ -n "${CLICOLOR_FORCE:-}" && "${CLICOLOR_FORCE}" != "0" ]]; then
-        CTL_COLOR_ENABLED=1
+        DT_COLOR_ENABLED=1
     elif [[ -t 1 && -n "${TERM:-}" && "${TERM}" != "dumb" ]]; then
-        CTL_COLOR_ENABLED=1
+        DT_COLOR_ENABLED=1
     fi
 fi
 
@@ -17,7 +17,7 @@ C_CYAN=""
 C_GREEN=""
 C_YELLOW=""
 C_RED=""
-if (( CTL_COLOR_ENABLED )); then
+if (( DT_COLOR_ENABLED )); then
     C_RESET=$'\033[0m'
     C_BOLD=$'\033[1m'
     C_DIM=$'\033[2m'
@@ -27,14 +27,14 @@ if (( CTL_COLOR_ENABLED )); then
     C_RED=$'\033[1;31m'
 fi
 
-CTL_TERM_WIDTH=78
+DT_TERM_WIDTH=78
 if [[ -t 1 ]] && command -v tput >/dev/null 2>&1; then
-    _ctl_cols="$(tput cols 2>/dev/null || printf '78')"
-    if (( _ctl_cols >= 60 && _ctl_cols < 78 )); then
-        CTL_TERM_WIDTH="$_ctl_cols"
+    _dt_cols="$(tput cols 2>/dev/null || printf '78')"
+    if (( _dt_cols >= 60 && _dt_cols < 78 )); then
+        DT_TERM_WIDTH="$_dt_cols"
     fi
 fi
-CTL_LABEL_COL=$(( CTL_TERM_WIDTH - 11 ))
+DT_LABEL_COL=$(( DT_TERM_WIDTH - 11 ))
 
 # shellcheck disable=SC2034
 ok_count=0
@@ -45,19 +45,19 @@ fail_count=0
 # shellcheck disable=SC2034
 skip_count=0
 
-_ctl_header_printed=0
+_dt_header_printed=0
 
-_ctl_finish() {
-    if (( _ctl_header_printed )); then
+_dt_finish() {
+    if (( _dt_header_printed )); then
         printf '\n'
     fi
 }
-trap _ctl_finish EXIT
+trap _dt_finish EXIT
 
 print_header() {
     local title="$1"
     local subtitle="${2:-}"
-    _ctl_header_printed=1
+    _dt_header_printed=1
     if [[ -n "$subtitle" ]]; then
         printf '\n%s*%s %s%s%s — %s\n' "$C_CYAN" "$C_RESET" "$C_BOLD" "$title" "$C_RESET" "$subtitle"
     else
@@ -73,7 +73,7 @@ print_row() {
     local msg="$1"
     local kind="$2"
     local msg_len="${#msg}"
-    local dot_count=$(( CTL_LABEL_COL - msg_len ))
+    local dot_count=$(( DT_LABEL_COL - msg_len ))
     local dots=""
 
     if (( dot_count < 3 )); then

@@ -35,7 +35,7 @@ git clone git@github.com:sklaokli/dot-files.git ~/src/dotfiles
 
 ```bash
 cd ~/src/dotfiles
-./install.sh --packages
+make packages   # or ./install.sh --packages
 exec bash -l
 ```
 
@@ -53,19 +53,15 @@ exec bash -l
   ```bash
   gh auth login
   ```
-- **Auto-record `apt` packages** (optional — runs `ctl dot sync --quiet` after every `apt install`/`remove`):
+- **Auto-record `apt` packages** (optional — runs `dt dot sync --quiet` after every `apt install`/`remove`):
   ```bash
-  echo 'DPkg::Post-Invoke { "if [ -x /home/sklaokli/src/dotfiles/ctl/cmd/dot/sync ]; then su -s /bin/sh sklaokli -c '\''/home/sklaokli/src/dotfiles/ctl/cmd/dot/sync --quiet'\'' || true; fi"; };' | sudo tee /etc/apt/apt.conf.d/99-dotfiles-packages >/dev/null
+  echo 'DPkg::Post-Invoke { "if [ -x /home/sklaokli/src/dotfiles/dt/cmd/dot/sync ]; then su -s /bin/sh sklaokli -c '\''/home/sklaokli/src/dotfiles/dt/cmd/dot/sync --quiet'\'' || true; fi"; };' | sudo tee /etc/apt/apt.conf.d/99-dotfiles-packages >/dev/null
   ```
 - **Docker without `sudo`** (if using local Docker):
   ```bash
   sudo usermod -aG docker "$USER"
   ```
-  Log out and back in (or restart WSL) for group membership to take effect.
-- **WSL Docker loopback fix** (WSL only, when Docker is running):
-  ```bash
-  ctl wsl fix
-  ```
+  Log out and back in for group membership to take effect.
 - **Machine-local shell overrides** (untracked): create `~/.bashrc.local` for host-specific paths, tokens, or work aliases:
   ```bash
   # ~/.bashrc.local — machine-specific settings (not tracked in Git)

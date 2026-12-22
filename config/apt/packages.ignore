@@ -1,11 +1,32 @@
 # Manually marked apt packages excluded from config/apt/packages.txt
-# during `ctl dot sync` (e.g. Debian base packages or machine-only tools).
+# during `dt dot sync` (e.g. Debian/Ubuntu base packages or machine-only tools).
 bash-completion
 ca-certificates
 dbus
+efibootmgr
 gcc-14-base
+grub-efi-amd64
+grub-efi-amd64-signed
+ibus-table-cangjie-big
+ibus-table-cangjie3
+ibus-table-cangjie5
+language-pack-en
+language-pack-en-base
+language-pack-gnome-en
+language-pack-gnome-en-base
+linux-generic-hwe-24.04
 locales
+lvm2
+m17n-db
 openssh-client
 openssl-provider-legacy
 readline-common
+shim-signed
+ubuntu-desktop-minimal
+ubuntu-minimal
+ubuntu-restricted-addons
+ubuntu-standard
+ubuntu-wallpapers
+wbritish
 whiptail
+wpasupplicant

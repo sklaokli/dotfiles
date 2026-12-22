@@ -2,10 +2,10 @@
 # desc: Inspect listening ports or find/terminate the process holding a port
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl sys port}"
+CMD_NAME="${DT_CMD:-dt sys port}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
 DO_KILL=0
 
@@ -60,7 +60,7 @@ fi
 export LC_ALL=C
 
 # shellcheck source=../../lib/style.sh
-. "$DOTFILES_DIR/ctl/lib/style.sh"
+. "$DOTFILES_DIR/dt/lib/style.sh"
 
 format_ss_proc() {
     local raw="${1:-}"

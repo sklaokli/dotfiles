@@ -2,10 +2,10 @@
 # desc: Show tracked apt packages, linked configs, overrides, and active settings
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl dot info}"
+CMD_NAME="${DT_CMD:-dt dot info}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
 SHOW_ALL=0
 
@@ -47,7 +47,7 @@ done
 export LC_ALL=C
 
 # shellcheck source=../../lib/style.sh
-. "$DOTFILES_DIR/ctl/lib/style.sh"
+. "$DOTFILES_DIR/dt/lib/style.sh"
 
 tilde='~'
 
@@ -154,7 +154,7 @@ if [[ -d "$HOME/.local/bin" ]]; then
     for entry in "$HOME/.local/bin"/*; do
         [[ -e "$entry" || -L "$entry" ]] || continue
         bname="$(basename -- "$entry")"
-        [[ "$bname" == "ctl" ]] && continue
+        [[ "$bname" == "dt" ]] && continue
         local_bin_found=1
         if [[ -L "$entry" ]]; then
             print_row "${bname} -> $(rel_home "$(readlink -- "$entry")")" "info"
@@ -164,7 +164,7 @@ if [[ -d "$HOME/.local/bin" ]]; then
     done
 fi
 if (( ! local_bin_found )); then
-    print_row "None (only ctl)" "info"
+    print_row "None (only dt)" "info"
 fi
 
 # -----------------------------------------------------------------------------
@@ -178,7 +178,7 @@ check_config_link "$DOTFILES_DIR/config/bash/.profile" "$HOME/.profile"
 check_config_link "$DOTFILES_DIR/config/git/.gitconfig" "$HOME/.gitconfig"
 check_config_link "$DOTFILES_DIR/config/git/ignore" "$HOME/.config/git/ignore"
 check_config_link "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
-check_config_link "$DOTFILES_DIR/ctl/ctl" "$HOME/.local/bin/ctl"
+check_config_link "$DOTFILES_DIR/dt/dt" "$HOME/.local/bin/dt"
 
 # -----------------------------------------------------------------------------
 # 3. Local Overrides
@@ -199,8 +199,8 @@ done
 # -----------------------------------------------------------------------------
 print_section "Active Settings"
 
-if [[ -n "${CTL_NO_BANNER:-}" ]]; then
-    print_row "Startup banner (off via CTL_NO_BANNER)" "info"
+if [[ -n "${DT_NO_BANNER:-}" ]]; then
+    print_row "Startup banner (off via DT_NO_BANNER)" "info"
 else
     print_row "Startup banner (on)" "ok"
 fi

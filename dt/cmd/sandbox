@@ -2,10 +2,10 @@
 # desc: Launch an isolated, disposable Docker sandbox container
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl sandbox}"
+CMD_NAME="${DT_CMD:-dt sandbox}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)}"
 
 VOLUME_NAME=""
 LIST_VOLUMES=0
@@ -59,7 +59,7 @@ normalize_volume_name() {
 list_volumes() {
     export LC_ALL=C
     # shellcheck source=../lib/style.sh
-    . "$DOTFILES_DIR/ctl/lib/style.sh"
+    . "$DOTFILES_DIR/dt/lib/style.sh"
 
     local tilde='~'
     print_header "Sandbox Volumes" "${tilde}/tmp/sandbox-*"
@@ -93,7 +93,7 @@ list_volumes() {
 remove_volumes() {
     export LC_ALL=C
     # shellcheck source=../lib/style.sh
-    . "$DOTFILES_DIR/ctl/lib/style.sh"
+    . "$DOTFILES_DIR/dt/lib/style.sh"
 
     local tilde='~'
     local -a targets=()

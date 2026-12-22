@@ -2,17 +2,17 @@
 # desc: Validate dotfiles syntax, ShellCheck, permissions, and symlinks
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl dot health}"
+CMD_NAME="${DT_CMD:-dt dot health}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
 usage() {
     cat <<EOF
 Usage: ${CMD_NAME} [-h|--help]
 
 Validate the dotfiles repository: shell syntax, ShellCheck, executable
-permissions in ctl/, expected symlinks, dangling links, and Git status.
+permissions in dt/, expected symlinks, dangling links, and Git status.
 
 Environment:
   NO_COLOR=1        Disable colored output
@@ -35,7 +35,7 @@ if (( $# > 0 )); then
 fi
 
 # shellcheck source=../../lib/style.sh
-. "$DOTFILES_DIR/ctl/lib/style.sh"
+. "$DOTFILES_DIR/dt/lib/style.sh"
 
 rel_repo() {
     printf '%s' "${1#"$DOTFILES_DIR"/}"
@@ -113,8 +113,8 @@ check_link() {
     fi
 }
 
-mapfile -t ctl_cmd_files < <(find "$DOTFILES_DIR/ctl/cmd" -type f 2>/dev/null | LC_ALL=C sort)
-mapfile -t ctl_lib_files < <(find "$DOTFILES_DIR/ctl/lib" -type f 2>/dev/null | LC_ALL=C sort)
+mapfile -t dt_cmd_files < <(find "$DOTFILES_DIR/dt/cmd" -type f 2>/dev/null | LC_ALL=C sort)
+mapfile -t dt_lib_files < <(find "$DOTFILES_DIR/dt/lib" -type f 2>/dev/null | LC_ALL=C sort)
 
 print_header "Dotfiles Check" "$(rel_home "$DOTFILES_DIR")"
 
@@ -124,16 +124,16 @@ for file in \
     "$DOTFILES_DIR/config/bash/.bashrc" \
     "$DOTFILES_DIR/config/bash/.bash_aliases" \
     "$DOTFILES_DIR/config/bash/.profile" \
-    "$DOTFILES_DIR/ctl/ctl" \
-    "${ctl_lib_files[@]}" \
-    "${ctl_cmd_files[@]}"; do
+    "$DOTFILES_DIR/dt/dt" \
+    "${dt_lib_files[@]}" \
+    "${dt_cmd_files[@]}"; do
     [[ -f "$file" ]] || continue
     check_syntax "$file"
 done
 
 print_section "ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then
-    for file in "$DOTFILES_DIR/install.sh" "$DOTFILES_DIR/ctl/ctl" "${ctl_lib_files[@]}" "${ctl_cmd_files[@]}"; do
+    for file in "$DOTFILES_DIR/install.sh" "$DOTFILES_DIR/dt/dt" "${dt_lib_files[@]}" "${dt_cmd_files[@]}"; do
         [[ -f "$file" ]] || continue
         check_shellcheck "$file"
     done
@@ -142,7 +142,7 @@ else
 fi
 
 print_section "Permissions"
-for script in "$DOTFILES_DIR/ctl/ctl" "${ctl_cmd_files[@]}"; do
+for script in "$DOTFILES_DIR/dt/dt" "${dt_cmd_files[@]}"; do
     [[ -f "$script" ]] || continue
     label="$(rel_repo "$script")"
     if [[ -x "$script" ]]; then
@@ -154,9 +154,9 @@ for script in "$DOTFILES_DIR/ctl/ctl" "${ctl_cmd_files[@]}"; do
 done
 
 print_section "Conventions"
-for script in "${ctl_cmd_files[@]}"; do
+for script in "${dt_cmd_files[@]}"; do
     [[ -f "$script" ]] || continue
-    rel_cmd="${script#"$DOTFILES_DIR/ctl/cmd"/}"
+    rel_cmd="${script#"$DOTFILES_DIR/dt/cmd"/}"
     label="$(rel_repo "$script")"
     conv_errors=()
 
@@ -190,7 +190,7 @@ check_link "$DOTFILES_DIR/config/bash/.profile" "$HOME/.profile"
 check_link "$DOTFILES_DIR/config/git/.gitconfig" "$HOME/.gitconfig"
 check_link "$DOTFILES_DIR/config/git/ignore" "$HOME/.config/git/ignore"
 check_link "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
-check_link "$DOTFILES_DIR/ctl/ctl" "$HOME/.local/bin/ctl"
+check_link "$DOTFILES_DIR/dt/dt" "$HOME/.local/bin/dt"
 
 print_section "Dangling Symlinks"
 search_dirs=()

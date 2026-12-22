@@ -2,9 +2,9 @@
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f -- "$0")"
-CTL_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="$(CDPATH='' cd -- "$CTL_DIR/.." && pwd)"
-CMD_DIR="$CTL_DIR/cmd"
+DT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+DOTFILES_DIR="$(CDPATH='' cd -- "$DT_DIR/.." && pwd)"
+CMD_DIR="$DT_DIR/cmd"
 CLI_NAME="${0##*/}"
 
 extract_desc() {
@@ -27,7 +27,7 @@ usage() {
     local prefix="${2:-$CLI_NAME}"
 
     # shellcheck source=lib/style.sh
-    . "$CTL_DIR/lib/style.sh"
+    . "$DT_DIR/lib/style.sh"
 
     local entry name sub subname desc
 
@@ -137,8 +137,8 @@ while (( $# > 0 )); do
         fi
     elif [[ -f "$candidate" && -x "$candidate" ]]; then
         shift
-        export CTL_DOTFILES_DIR="$DOTFILES_DIR"
-        export CTL_CMD="${cur_prefix} ${token}"
+        export DT_DOTFILES_DIR="$DOTFILES_DIR"
+        export DT_CMD="${cur_prefix} ${token}"
         if (( HELP_MODE )); then
             exec "$candidate" --help
         fi

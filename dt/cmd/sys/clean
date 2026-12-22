@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# desc: Interactive safe cleanup companion to ctl sys health
+# desc: Interactive safe cleanup companion to dt sys health
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl sys clean}"
+CMD_NAME="${DT_CMD:-dt sys clean}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
 DRY_RUN=0
 
@@ -13,7 +13,7 @@ usage() {
     cat <<EOF
 Usage: ${CMD_NAME} [--dry-run] [-h|--help]
 
-Safe, interactive cleanup companion to "ctl sys health". Inspects
+Safe, interactive cleanup companion to "dt sys health". Inspects
 common reclaimable Linux/WSL bloat (systemd journal logs, apt cache and
 orphans, Docker build cache, and stale ~/*.bak.* backups) and prompts
 before running each cleanup.
@@ -49,7 +49,7 @@ done
 export LC_ALL=C
 
 # shellcheck source=../../lib/style.sh
-. "$DOTFILES_DIR/ctl/lib/style.sh"
+. "$DOTFILES_DIR/dt/lib/style.sh"
 
 tilde='~'
 

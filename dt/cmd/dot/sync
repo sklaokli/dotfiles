@@ -2,10 +2,10 @@
 # desc: Sync config/apt/packages.txt with manually installed apt packages
 set -euo pipefail
 
-CMD_NAME="${CTL_CMD:-ctl dot sync}"
+CMD_NAME="${DT_CMD:-dt dot sync}"
 SCRIPT_PATH="$(readlink -f -- "$0")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
-DOTFILES_DIR="${CTL_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
+DOTFILES_DIR="${DT_DOTFILES_DIR:-$(CDPATH='' cd -- "$SCRIPT_DIR/../../.." && pwd)}"
 
 DRY_RUN=0
 QUIET=0
@@ -61,7 +61,7 @@ fi
 
 if (( ! QUIET )); then
     # shellcheck source=../../lib/style.sh
-    . "$DOTFILES_DIR/ctl/lib/style.sh"
+    . "$DOTFILES_DIR/dt/lib/style.sh"
 fi
 
 pkg_file="$DOTFILES_DIR/config/apt/packages.txt"
@@ -81,8 +81,8 @@ read_list() {
 tmp_dir="$(mktemp -d)"
 _sync_cleanup() {
     rm -rf "$tmp_dir"
-    if declare -F _ctl_finish >/dev/null 2>&1; then
-        _ctl_finish
+    if declare -F _dt_finish >/dev/null 2>&1; then
+        _dt_finish
     fi
 }
 trap _sync_cleanup EXIT

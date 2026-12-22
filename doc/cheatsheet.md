@@ -2,26 +2,23 @@
 
 Quick reference for custom scripts, aliases, and defaults configured in this repository.
 
-## Personal CLI (`ctl`)
+## Personal CLI (`dt`)
 
-Single entrypoint linked to `~/.local/bin/ctl` (with Bash tab-completion); subcommands live in `ctl/cmd/` and shared helpers in `ctl/lib/`. Run `ctl help` anytime to list all commands.
+Single entrypoint linked to `~/.local/bin/dt` (with Bash tab-completion); subcommands live in `dt/cmd/` and shared helpers in `dt/lib/`. Run `dt help` anytime to list all commands.
 
 | Command | Usage | What it does |
 | --- | --- | --- |
-| `ctl help` | `ctl help [subject]` | Dynamically lists available commands and descriptions. |
-| `ctl auth health` | `ctl auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
-| `ctl dot health` | `ctl dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
-| `ctl dot info` | `ctl dot info [--all]` | Shows tracked `apt` packages (installed vs. missing), local `~/.local/bin` binaries, linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
-| `ctl dot sync` | `ctl dot sync [--dry-run] [--quiet]` | Syncs `config/apt/packages.txt` with manually installed `apt` packages (excluding `config/apt/packages.ignore`). |
-| `ctl dump` | `ctl dump [relative-dir]` | Prints every file under `relative-dir` (default `.`) in sorted order with `========== ./path ==========` headers, skipping `.git/`. Rejects absolute paths. |
-| `ctl git status` | `ctl git status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
-| `ctl sandbox` | `ctl sandbox [--volume <name>] [--list] [--remove <name>...\|--all] [--offline] [--root] <preset\|image> [cmd...]` | Launches an empty, isolated, disposable `--rm` Docker container (wiped on exit unless `--volume <name>` is given). |
-| `ctl sys banner` | `ctl sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`CTL_NO_BANNER=1` to mute). |
-| `ctl sys clean` | `ctl sys clean [--dry-run]` | Safe interactive cleanup companion to `ctl sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
-| `ctl sys health` | `ctl sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
-| `ctl sys info` | `ctl sys info [--all]` | Live OS inventory: host/kernel, `apt` package counts, systemd service states (`active`/`enabled`), and installed dev runtimes/tools. |
-| `ctl sys port` | `ctl sys port [--kill] [port]` | Lists listening TCP/UDP ports or inspects (and with `--kill`, prompts to terminate) the process holding a specific port. |
-| `ctl wsl fix` | `ctl wsl fix [--docker]` | Applies idempotent WSL2 workarounds (e.g. Docker NAT loopback rule for `127.0.0.1:443`). |
+| `dt help` | `dt help [subject]` | Dynamically lists available commands and descriptions. |
+| `dt auth health` | `dt auth health [--offline]` | Read-only check of Git identity, SSH keys/permissions, GitHub SSH auth, `gh` CLI login, Docker access, and local override files. |
+| `dt dot health` | `dt dot health` | Validates the dotfiles repo: shell syntax, ShellCheck, executable permissions, expected symlinks, dangling links, and Git status. |
+| `dt dot info` | `dt dot info [--all]` | Shows tracked `apt` packages (installed vs. missing), local `~/.local/bin` binaries, linked configs, local overrides (`on`/`off`), and active shell/Git/SSH settings. |
+| `dt dot sync` | `dt dot sync [--dry-run] [--quiet]` | Syncs `config/apt/packages.txt` with manually installed `apt` packages (excluding `config/apt/packages.ignore`). |
+| `dt sandbox` | `dt sandbox [--volume <name>] [--list] [--remove <name>...\|--all] [--offline] [--root] <preset\|image> [cmd...]` | Launches an empty, isolated, disposable `--rm` Docker container (wiped on exit unless `--volume <name>` is given). |
+| `dt src status` | `dt src status [root-dir]` | Dashboard of branch, dirty files, and ahead/behind status for all Git repos under `~/src` (or `root-dir`). |
+| `dt sys banner` | `dt sys banner [--ascii]` | Fast startup MOTD banner (`deepthought` ASCII art + OS, uptime, load, RAM, disk); auto-runs on interactive top-level shells (`DT_NO_BANNER=1` to mute). |
+| `dt sys clean` | `dt sys clean [--dry-run]` | Safe interactive cleanup companion to `dt sys health` (journal logs, `apt`, Docker build cache, stale `~/*.bak.*`). |
+| `dt sys health` | `dt sys health` | Read-only OS health & cleanup report (SysV / OpenRC boot style): RAM, top processes, disk/home breakdown, `apt`/journald/Docker/cache bloat, services, and listening ports. |
+| `dt sys port` | `dt sys port [--kill] [port]` | Lists listening TCP/UDP ports or inspects (and with `--kill`, prompts to terminate) the process holding a specific port. |
 
 ## Bash Aliases (`config/bash/.bash_aliases`)
 
