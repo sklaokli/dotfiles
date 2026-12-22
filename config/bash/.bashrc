@@ -127,52 +127,7 @@ export VISUAL=vim
 export LESS='-iFRX'
 export LESSHISTFILE='-'
 
-# Dynamic tab-completion for dt subcommands
-_dt_complete() {
-    local dt_bin cmd_dir cur_dir i word entry name
-    dt_bin="$(command -v dt 2>/dev/null)" || return 0
-    cmd_dir="$(dirname -- "$(readlink -f -- "$dt_bin")")/cmd"
-    [[ -d "$cmd_dir" ]] || return 0
-
-    cur_dir="$cmd_dir"
-    for (( i = 1; i < COMP_CWORD; i++ )); do
-        word="${COMP_WORDS[i]}"
-        if (( i == 1 )) && [[ "$word" == "help" ]]; then
-            continue
-        elif [[ -d "$cur_dir/$word" ]]; then
-            cur_dir="$cur_dir/$word"
-        elif [[ -f "$cur_dir/$word" ]]; then
-            COMPREPLY=()
-            return 0
-        else
-            COMPREPLY=()
-            return 0
-        fi
-    done
-
-    local -a candidates=()
-    for entry in "$cur_dir"/*; do
-        [[ -e "$entry" ]] || continue
-        name="$(basename -- "$entry")"
-        [[ "$name" == .* ]] && continue
-        if [[ -d "$entry" || ( -f "$entry" && -x "$entry" ) ]]; then
-            candidates+=("$name")
-        fi
-    done
-    (( COMP_CWORD == 1 )) && candidates+=("help")
-
-    local IFS=$'\n'
-    COMPREPLY=( $(compgen -W "${candidates[*]}" -- "${COMP_WORDS[COMP_CWORD]}") )
-}
-complete -o default -F _dt_complete dt
-
 # Machine-local overrides (untracked)
 if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"
-fi
-
-# Startup banner once per terminal session (mute via DT_NO_BANNER=1 in ~/.bashrc.local)
-if [[ $- == *i* && -z "${DT_NO_BANNER:-}" && -z "${DT_BANNER_SHOWN:-}" ]] && command -v dt >/dev/null 2>&1; then
-    export DT_BANNER_SHOWN=1
-    dt sys banner
 fi
