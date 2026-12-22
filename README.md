@@ -113,4 +113,5 @@ docker run --rm -it -v "$HOME/src/dotfiles:/root/dotfiles:ro" debian:trixie bash
 
 - [doc/bootstrap.md](doc/bootstrap.md) — step-by-step new machine / WSL setup
 - [doc/cheatsheet.md](doc/cheatsheet.md) — quick reference for scripts, aliases, and defaults
+- [doc/linux-cli-roadmap.md](doc/linux-cli-roadmap.md) — Linux-native, keyboard-only CLI roadmap and learning resources
 - [doc/linux-ideas.md](doc/linux-ideas.md) — backlog of Linux tools & ideas to explore
