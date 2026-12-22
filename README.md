@@ -32,6 +32,7 @@ All managed configs and packages live under `config/`:
 | `config/git/.gitconfig` | `~/.gitconfig` | Git identity & defaults (`main`, `histogram`, `zdiff3`, `rerere`) |
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
+| `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, minimal chrome) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap
@@ -66,6 +67,7 @@ Never commit secrets or host-specific settings. Use these untracked files instea
 - `~/.bashrc.local` — sourced at the end of `~/.bashrc`
 - `~/.gitconfig.local` — included at the end of `~/.gitconfig` (work email, signing key, etc.)
 - `~/.ssh/config.local` — included at the top of `~/.ssh/config` (private/work hosts)
+- `~/.config/ghostty/local` — optional override loaded at the end of `~/.config/ghostty/config` (e.g. display-specific `font-size`)
 
 ## Maintenance
 

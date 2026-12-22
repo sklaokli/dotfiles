@@ -1,0 +1,27 @@
+# Ghostty configuration (~/.config/ghostty/config)
+# Validate changes: ghostty +validate-config
+# Live reload:      Ctrl+Shift+,
+
+# Theme & font (uses Ghostty's built-in JetBrains Mono + Nerd Font symbols)
+theme = Catppuccin Mocha
+font-size = 12
+
+# Minimal window chrome & padding
+gtk-titlebar = false
+window-padding-x = 8
+window-padding-y = 6
+window-padding-balance = true
+
+# Mouseless ergonomics & clipboard
+cursor-style = block
+mouse-hide-while-typing = true
+clipboard-trim-trailing-spaces = true
+copy-on-select = clipboard
+scrollback-limit = 10000000
+
+# Shell & SSH integration (ssh-terminfo avoids "unknown terminal xterm-ghostty" on remote hosts)
+shell-integration = detect
+shell-integration-features = cursor,no-sudo,title,ssh-env,ssh-terminfo
+
+# Optional untracked machine-local override (~/.config/ghostty/local, e.g. font-size per display)
+config-file = ?local
