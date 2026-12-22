@@ -61,7 +61,24 @@ install_packages() {
     fi
 
     "${apt_cmd[@]}" update
-    "${apt_cmd[@]}" install -y "${pkgs[@]}"
+
+    local -a available_pkgs=()
+    local pkg candidate
+    for pkg in "${pkgs[@]}"; do
+        candidate="$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2}')"
+        if [[ -n "$candidate" && "$candidate" != "(none)" ]]; then
+            available_pkgs+=("$pkg")
+        else
+            printf 'skip    %s (not available in apt)\n' "$pkg"
+        fi
+    done
+
+    if (( ${#available_pkgs[@]} == 0 )); then
+        printf 'No installable packages found in %s\n' "$pkg_file"
+        return 0
+    fi
+
+    "${apt_cmd[@]}" install -y "${available_pkgs[@]}"
 }
 
 link_file() {
@@ -99,7 +116,9 @@ link_file "$DOTFILES_DIR/config/git/.gitconfig" "$HOME/.gitconfig"
 link_file "$DOTFILES_DIR/config/git/ignore" "$HOME/.config/git/ignore"
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
-chmod 600 "$DOTFILES_DIR/config/ssh/config"
+if [[ "$(stat -c '%a' "$DOTFILES_DIR/config/ssh/config" 2>/dev/null || true)" != "600" ]] && [[ -w "$DOTFILES_DIR/config/ssh/config" ]]; then
+    chmod 600 "$DOTFILES_DIR/config/ssh/config"
+fi
 link_file "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
 link_file "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
 link_file "$DOTFILES_DIR/config/nvim/init.lua" "$HOME/.config/nvim/init.lua"
