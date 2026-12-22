@@ -11,6 +11,7 @@ gdb
 gh
 ghostty
 git
+jq
 make
 manpages-dev
 neovim

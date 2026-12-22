@@ -3,10 +3,12 @@
 	email = sklaokli@gmail.com
 [init]
 	defaultBranch = main
-[core]
-	editor = vim
 [fetch]
 	prune = true
+[pull]
+	rebase = true
+[rebase]
+	autoStash = true
 [diff]
 	algorithm = histogram
 [merge]
