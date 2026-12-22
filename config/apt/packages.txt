@@ -21,6 +21,7 @@ ripgrep
 shellcheck
 shfmt
 sudo
+tmux
 tree
 valgrind
 vim
