@@ -33,6 +33,7 @@ All managed configs and packages live under `config/`:
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
 | `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, minimal chrome) |
+| `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap

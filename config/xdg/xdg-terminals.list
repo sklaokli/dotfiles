@@ -1,0 +1,4 @@
+# Preferred default terminal order for xdg-terminal-exec (first installed wins)
+com.mitchellh.ghostty.desktop
+org.gnome.Ptyxis.desktop:new-window
+org.gnome.Terminal.desktop
