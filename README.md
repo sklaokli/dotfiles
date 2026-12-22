@@ -16,7 +16,7 @@ Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `config/apt
 make packages         # or ./install.sh --packages
 ```
 
-Run `make` (or `make help`) to list available targets (`install`, `packages`, `lint`, `fmt`, `test-docker`).
+Run `make` (or `make help`) to list available targets (`install`, `packages`, `keyd`, `lint`, `fmt`, `test-docker`).
 
 `install.sh` is idempotent: it creates symlinks into `~`, leaves matching symlinks untouched, and backs up any differing existing files (`*.bak.<timestamp>`) before replacing them.
 
@@ -36,6 +36,7 @@ All managed configs and packages live under `config/`:
 | `config/nvim/init.lua` | `~/.config/nvim/init.lua` | Minimal zero-plugin Neovim config (Wayland clipboard, `rg` grep) |
 | `config/tmux/tmux.conf` | `~/.config/tmux/tmux.conf` | Minimal `tmux` config (`Ctrl+Space` prefix, vi copy-mode, Catppuccin Mocha) |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
+| `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap

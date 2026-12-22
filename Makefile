@@ -4,7 +4,7 @@ SHELL := /usr/bin/env bash
 SHELL_SCRIPTS := install.sh
 BASH_CONFIGS := config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile
 
-.PHONY: help install packages lint fmt test-docker
+.PHONY: help install packages keyd lint fmt test-docker
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[1;36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -14,6 +14,11 @@ install: ## Link dotfiles into ~ (no sudo)
 
 packages: ## Install apt packages and link dotfiles (sudo)
 	./install.sh --packages
+
+keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
+	sudo install -Dm644 config/keyd/default.conf /etc/keyd/default.conf
+	sudo systemctl enable keyd
+	sudo systemctl restart keyd
 
 lint: ## Run bash -n and shellcheck on scripts and shell configs
 	bash -n $(SHELL_SCRIPTS) $(BASH_CONFIGS)
