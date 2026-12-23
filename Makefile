@@ -31,5 +31,5 @@ fmt: ## Format shell scripts in place with shfmt
 	shfmt -i 4 -w $(SHELL_SCRIPTS)
 
 test-docker: ## Test install.sh --packages in a clean debian:trixie container
-	docker run --rm -it -v "$(CURDIR):/root/dot-files:ro" debian:trixie \
-		bash -c '/root/dot-files/install.sh --packages && exec bash -l'
+	docker run --rm -it -v "$(CURDIR):/root/dotfiles:ro" debian:trixie \
+		bash -c '/root/dotfiles/install.sh --packages && exec bash -l'

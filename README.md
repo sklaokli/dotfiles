@@ -1,4 +1,4 @@
-# dot-files
+# dotfiles
 
 Personal Debian / Ubuntu dotfiles and curated `apt` package list.
 
@@ -56,8 +56,8 @@ All managed configs and packages live under `config/`:
 3. **Clone and install:**
    ```bash
    mkdir -p ~/src
-   git clone git@github.com:sklaokli/dot-files.git ~/src/dot-files
-   cd ~/src/dot-files
+   git clone git@github.com:sklaokli/dotfiles.git ~/src/dotfiles
+   cd ~/src/dotfiles
    make packages
    exec bash -l
    ```
