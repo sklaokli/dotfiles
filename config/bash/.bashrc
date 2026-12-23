@@ -8,6 +8,9 @@ case $- in
       *) return;;
 esac
 
+# Disable legacy XON/XOFF flow control so Ctrl+S works cleanly as tmux prefix
+[[ -t 0 ]] && stty -ixon
+
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
 HISTCONTROL=ignoreboth
