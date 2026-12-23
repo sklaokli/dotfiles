@@ -37,7 +37,7 @@ All managed configs and packages live under `config/`:
 | `config/tmux/tmux.conf` | `~/.config/tmux/tmux.conf` | Minimal `tmux` config (`Ctrl+Space` prefix, vi copy-mode, Catppuccin Mocha) |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
-| `config/gnome/keybindings.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`, `Super+Return/q/f/m`) |
+| `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`) + minimal desktop polish |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap

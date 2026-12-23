@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-# Keyboard-only GNOME workspace & window shortcuts (Sway/i3-style Super layer)
-# Usage: ./config/gnome/keybindings.sh [--reset]
+# Keyboard-only GNOME desktop & workspace setup (Sway/i3-style Super layer)
+# Usage: ./config/gnome/setup.sh [--reset]
 set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ./config/gnome/keybindings.sh [--reset] [-h|--help]
+Usage: ./config/gnome/setup.sh [--reset] [-h|--help]
 
-Applies keyboard-only GNOME workspace and window shortcuts:
-  Super+1..5        Switch to workspace 1..5
-  Super+Shift+1..5  Move window to workspace 1..5
-  Super+Return      Launch default terminal (Ghostty)
-  Super+q           Close window
-  Super+f           Toggle fullscreen
-  Super+m           Toggle maximize
+Applies keyboard-only GNOME workspace shortcuts and minimal desktop polish:
+  Workspaces & keys:
+    Super+1..5        Switch to workspace 1..5
+    Super+Shift+1..5  Move window to workspace 1..5
+    Super+Return      Launch default terminal (Ghostty)
+    Super+q           Close window
+    Super+f           Toggle fullscreen
+    Super+m           Toggle maximize
+  Desktop polish:
+    - Disable Ubuntu Dock and Desktop Icons (Super still opens native overview)
+    - Disable animations for instant workspace switching
+    - Dark mode, 24h clock with weekday, battery %, Catppuccin Mocha fallback bg
 
 Options:
-  --reset           Restore Ubuntu/GNOME default values
-  -h, --help        Show this help message
+  --reset             Restore Ubuntu/GNOME default values
+  -h, --help          Show this help message
 EOF
 }
 
@@ -47,6 +52,14 @@ has_schema() {
     gsettings list-schemas 2>/dev/null | grep -qx "$1"
 }
 
+toggle_ext() {
+    local action="$1"
+    local ext="$2"
+    if command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions list 2>/dev/null | grep -qx "$ext"; then
+        gnome-extensions "$action" "$ext"
+    fi
+}
+
 if (( RESET )); then
     gsettings reset org.gnome.mutter dynamic-workspaces
     gsettings reset org.gnome.desktop.wm.preferences num-workspaces
@@ -62,11 +75,18 @@ if (( RESET )); then
     gsettings reset org.gnome.desktop.wm.keybindings toggle-fullscreen
     gsettings reset org.gnome.desktop.wm.keybindings toggle-maximized
     gsettings reset org.gnome.settings-daemon.plugins.media-keys terminal
-    printf 'Reset GNOME keybindings to defaults.\n'
+
+    gsettings reset org.gnome.desktop.interface enable-animations
+    gsettings reset org.gnome.desktop.interface clock-show-weekday
+    gsettings reset org.gnome.desktop.interface show-battery-percentage
+    gsettings reset org.gnome.desktop.background primary-color
+    toggle_ext enable ubuntu-dock@ubuntu.com
+    toggle_ext enable ding@rastersoft.com
+    printf 'Reset GNOME desktop and keybindings to defaults.\n'
     exit 0
 fi
 
-# Fixed 5 workspaces (1=terminal, 2=browser, 3..5=misc)
+# --- Fixed 5 workspaces (1=terminal, 2=browser, 3..5=misc) ---
 gsettings set org.gnome.mutter dynamic-workspaces false
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 5
 
@@ -81,10 +101,20 @@ for i in 1 2 3 4 5; do
     gsettings set org.gnome.desktop.wm.keybindings "move-to-workspace-$i" "['<Super><Shift>$i']"
 done
 
-# Window & terminal shortcuts (preserving stock fallbacks)
+# --- Window & terminal shortcuts (preserving stock fallbacks) ---
 gsettings set org.gnome.desktop.wm.keybindings close "['<Super>q', '<Alt>F4']"
 gsettings set org.gnome.desktop.wm.keybindings toggle-fullscreen "['<Super>f']"
 gsettings set org.gnome.desktop.wm.keybindings toggle-maximized "['<Super>m', '<Alt>F10']"
 gsettings set org.gnome.settings-daemon.plugins.media-keys terminal "['<Super>Return', '<Primary><Alt>t']"
 
-printf 'Applied keyboard-only GNOME shortcuts (Super+1..5, Super+Shift+1..5, Super+Return/q/f/m).\n'
+# --- Minimal desktop polish ---
+toggle_ext disable ubuntu-dock@ubuntu.com
+toggle_ext disable ding@rastersoft.com
+gsettings set org.gnome.desktop.interface enable-animations false
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+gsettings set org.gnome.desktop.interface clock-format '24h'
+gsettings set org.gnome.desktop.interface clock-show-weekday true
+gsettings set org.gnome.desktop.interface show-battery-percentage true
+gsettings set org.gnome.desktop.background primary-color '#1e1e2e'
+
+printf 'Applied GNOME shortcuts and minimal desktop settings.\n'

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 SHELL := /usr/bin/env bash
-SHELL_SCRIPTS := install.sh config/gnome/keybindings.sh
+SHELL_SCRIPTS := install.sh config/gnome/setup.sh
 BASH_CONFIGS := config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile
 
 .PHONY: help install packages keyd gnome lint fmt test-docker
@@ -20,8 +20,8 @@ keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
 	sudo systemctl enable keyd
 	sudo systemctl restart keyd
 
-gnome: ## Apply keyboard-only GNOME workspace & window shortcuts
-	./config/gnome/keybindings.sh
+gnome: ## Apply keyboard-only GNOME desktop & workspace setup
+	./config/gnome/setup.sh
 
 lint: ## Run bash -n and shellcheck on scripts and shell configs
 	bash -n $(SHELL_SCRIPTS) $(BASH_CONFIGS)
