@@ -38,7 +38,7 @@ if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
     debian_chroot=$(cat /etc/debian_chroot)
 fi
 
-# One-line pure-Bash Catppuccin Mocha split-cap icon pills prompt (ASCII fallback)
+# One-line pure-Bash Catppuccin Mocha Nerd Font prompt (ASCII fallback)
 PROMPT_DIRTRIM=2
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
@@ -50,9 +50,6 @@ case "$TERM" in
 esac
 
 if (( __prompt_color )); then
-    __p_lcap=$'\xee\x82\xb6'        #  (U+E0B6)
-    __p_rcap=$'\xee\x82\xb4'        #  (U+E0B4)
-    __p_ico_user=$'\xef\x80\x87'    #  (U+F007)
     __p_ico_dir=$'\xee\x97\xbf'     #  (U+E5FF)
     __p_ico_git=$'\xee\x9c\xa5'     #  (U+E725)
     __p_ico_dur=$'\xf3\xb0\x94\x9f' # 󰔟 (U+F051F)
@@ -61,36 +58,21 @@ if (( __prompt_color )); then
     __p_ico_ssh=$'\xee\xac\xba'     #  (U+EB3A)
     __p_ico_chr=$'\xef\x92\x87'     #  (U+F487)
 
-    # Catppuccin Mocha compact split-cap pill wrappers (SOH/STX-delimited for PS1 vars)
-    __p_pill_end=$'\001\e[0;38;2;49;50;68m\002'"${__p_rcap}"$'\001\e[0m\002'
-    __p_err_end=$'\001\e[0;38;2;243;139;168m\002'"${__p_rcap}"$'\001\e[0m\002'
-
-    __p_pill_chroot=$'\001\e[38;2;166;173;200m\002'"${__p_lcap}"$'\001\e[48;2;166;173;200;38;2;30;30;46m\002'"${__p_ico_chr} "$'\001\e[0;48;2;49;50;68;38;2;166;173;200m\002 '
-    __p_pill_root=$'\001\e[38;2;243;139;168m\002'"${__p_lcap}"$'\001\e[48;2;243;139;168;38;2;30;30;46;1m\002# '$'\001\e[0;48;2;49;50;68;38;2;243;139;168;1m\002 '
-    __p_pill_ssh=$'\001\e[38;2;250;179;135m\002'"${__p_lcap}"$'\001\e[48;2;250;179;135;38;2;30;30;46m\002'"${__p_ico_ssh} "$'\001\e[0;48;2;49;50;68;38;2;250;179;135m\002 '
-    __p_pill_user=$'\001\e[38;2;166;227;161m\002'"${__p_lcap}"$'\001\e[48;2;166;227;161;38;2;30;30;46m\002'"${__p_ico_user} "$'\001\e[0;48;2;49;50;68;38;2;166;227;161m\002 '
-    __p_pill_venv=$'\001\e[38;2;148;226;213m\002'"${__p_lcap}"$'\001\e[48;2;148;226;213;38;2;30;30;46m\002'"${__p_ico_py} "$'\001\e[0;48;2;49;50;68;38;2;148;226;213m\002 '
-    __p_pill_git=$'\001\e[38;2;203;166;247m\002'"${__p_lcap}"$'\001\e[48;2;203;166;247;38;2;30;30;46m\002'"${__p_ico_git} "$'\001\e[0;48;2;49;50;68;38;2;203;166;247m\002 '
-    __p_pill_jobs=$'\001\e[38;2;137;220;235m\002'"${__p_lcap}"$'\001\e[48;2;137;220;235;38;2;30;30;46m\002'"${__p_ico_job} "$'\001\e[0;48;2;49;50;68;38;2;137;220;235m\002 '
-    __p_pill_dur=$'\001\e[38;2;249;226;175m\002'"${__p_lcap}"$'\001\e[48;2;249;226;175;38;2;30;30;46m\002'"${__p_ico_dur} "$'\001\e[0;48;2;49;50;68;38;2;249;226;175m\002 '
-    __p_pill_err=$'\001\e[38;2;243;139;168m\002'"${__p_lcap}"$'\001\e[48;2;243;139;168;38;2;30;30;46;1m\002'
-
-    __p_sym_ok=$'\001\e[1;38;2;166;227;161m\002'
-    __p_sym_err=$'\001\e[1;38;2;243;139;168m\002'
+    # Catppuccin Mocha foreground colors (SOH/STX-delimited for PS1 vars)
+    __p_c_reset=$'\001\e[0m\002'
+    __p_c_subtext=$'\001\e[38;2;166;173;200m\002'
+    __p_c_red=$'\001\e[1;38;2;243;139;168m\002'
+    __p_c_peach=$'\001\e[38;2;250;179;135m\002'
+    __p_c_teal=$'\001\e[38;2;148;226;213m\002'
+    __p_c_mauve=$'\001\e[38;2;203;166;247m\002'
+    __p_c_sky=$'\001\e[38;2;137;220;235m\002'
+    __p_c_yellow=$'\001\e[38;2;249;226;175m\002'
+    __p_c_green=$'\001\e[1;38;2;166;227;161m\002'
 fi
 
 __prompt_command() {
     local exit_code=$?
     local cmd_ran=0
-
-    # Add a blank line before subsequent prompts (skipped on startup & Ctrl-L)
-    if (( __prompt_color )); then
-        if (( ${__prompt_started:-0} )); then
-            printf '\n'
-        else
-            __prompt_started=1
-        fi
-    fi
 
     # Command duration (only when a command actually ran via PS0 and took >= 3s)
     __p_dur=''
@@ -109,37 +91,31 @@ __prompt_command() {
                 dur="${elapsed}s"
             fi
             if (( __prompt_color )); then
-                __p_dur=" ${__p_pill_dur}${dur}${__p_pill_end}"
+                __p_dur=" ${__p_c_yellow}${__p_ico_dur} ${dur}${__p_c_reset}"
             else
                 __p_dur=" ${dur}"
             fi
         fi
     fi
 
-    # Context prefix: chroot + user@host (styled by root / SSH / local)
+    # Context prefix: chroot, root, or SSH (local user@host omitted; tmux shows host)
     __p_ctx=''
     if [[ -n "${debian_chroot:-}" ]]; then
         if (( __prompt_color )); then
-            __p_ctx+="${__p_pill_chroot}${debian_chroot}${__p_pill_end} "
+            __p_ctx+="${__p_c_subtext}${__p_ico_chr} ${debian_chroot}${__p_c_reset} "
         else
             __p_ctx+="(${debian_chroot}) "
         fi
     fi
     if (( EUID == 0 )); then
         if (( __prompt_color )); then
-            __p_ctx+="${__p_pill_root}${USER}@${HOSTNAME%%.*}${__p_pill_end} "
+            __p_ctx+="${__p_c_red}# ${USER}@${HOSTNAME%%.*}${__p_c_reset} "
         else
             __p_ctx+="${USER}@${HOSTNAME%%.*} "
         fi
     elif [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]]; then
         if (( __prompt_color )); then
-            __p_ctx+="${__p_pill_ssh}${USER}@${HOSTNAME%%.*}${__p_pill_end} "
-        else
-            __p_ctx+="${USER}@${HOSTNAME%%.*} "
-        fi
-    else
-        if (( __prompt_color )); then
-            __p_ctx+="${__p_pill_user}${USER}@${HOSTNAME%%.*}${__p_pill_end} "
+            __p_ctx+="${__p_c_peach}${__p_ico_ssh} ${USER}@${HOSTNAME%%.*}${__p_c_reset} "
         else
             __p_ctx+="${USER}@${HOSTNAME%%.*} "
         fi
@@ -149,7 +125,7 @@ __prompt_command() {
     __p_venv=''
     if [[ -n "${VIRTUAL_ENV:-}" ]]; then
         if (( __prompt_color )); then
-            __p_venv="${__p_pill_venv}${VIRTUAL_ENV##*/}${__p_pill_end} "
+            __p_venv="${__p_c_teal}${__p_ico_py} ${VIRTUAL_ENV##*/}${__p_c_reset} "
         else
             __p_venv="(${VIRTUAL_ENV##*/}) "
         fi
@@ -215,7 +191,7 @@ __prompt_command() {
             local _gflags="${_gunst}${_gstag}${_gstsh}${_guntr}${_gup}"
             local git_info="${_gbranch}${_gflags:+ ${_gflags}}"
             if (( __prompt_color )); then
-                __p_git=" ${__p_pill_git}${git_info}${__p_pill_end}"
+                __p_git=" ${__p_c_mauve}${__p_ico_git} ${git_info}${__p_c_reset}"
             else
                 __p_git=" (${git_info})"
             fi
@@ -230,24 +206,24 @@ __prompt_command() {
         local -a job_pids=()
         readarray -t job_pids <<< "$jobs_out"
         if (( __prompt_color )); then
-            __p_jobs=" ${__p_pill_jobs}${#job_pids[@]}${__p_pill_end}"
+            __p_jobs=" ${__p_c_sky}${__p_ico_job} ${#job_pids[@]}${__p_c_reset}"
         else
             __p_jobs=" [${#job_pids[@]}j]"
         fi
     fi
 
-    # Non-zero exit code (hidden on 0 or empty Enter) + prompt symbol color
+    # Status dot color reflects exit status (green on 0/empty Enter, red on error)
     if (( cmd_ran && exit_code != 0 )); then
         if (( __prompt_color )); then
-            __p_err=" ${__p_pill_err}${exit_code}${__p_err_end}"
-            __p_sym_color="${__p_sym_err}"
+            __p_err=''
+            __p_dot_color="${__p_c_red}"
         else
             __p_err=" [${exit_code}]"
         fi
     else
         __p_err=''
         if (( __prompt_color )); then
-            __p_sym_color="${__p_sym_ok}"
+            __p_dot_color="${__p_c_green}"
         fi
     fi
 
@@ -255,17 +231,12 @@ __prompt_command() {
     return "$exit_code"
 }
 
-# Keep `clear` aligned with new windows and Ctrl-L (no leading blank line on row 1)
-clear() {
-    __prompt_started=0
-    command clear "$@"
-}
-
 # Record command start time before execution (zero forks, skipped on empty Enter)
-__prompt_ps0_timer='${PS0:$((__prompt_cmd_start=EPOCHSECONDS,0)):0}'
-if [[ "${PS0:-}" != *"$__prompt_ps0_timer"* ]]; then
-    PS0="${PS0:-}${__prompt_ps0_timer}"
-fi
+__prompt_ps0_raw='${PS0:$((__prompt_cmd_start=EPOCHSECONDS,0)):0}'
+PS0="${PS0//"${__prompt_ps0_raw}"/}"
+PS0="${PS0%$'\n'}"
+PS0="${PS0:-}${__prompt_ps0_raw}"
+unset __prompt_ps0_raw
 
 # Register __prompt_command without clobbering existing hooks
 __prompt_hook_registered=0
@@ -294,7 +265,7 @@ unset __prompt_hook_registered
 
 # Static PS1 so terminal shell integration (e.g., Ghostty OSC 133) stays intact
 if (( __prompt_color )); then
-    PS1='${__p_ctx}${__p_venv}\[\e[38;2;137;180;250m\]'"${__p_lcap}"'\[\e[48;2;137;180;250;38;2;30;30;46m\]'"${__p_ico_dir} "'\[\e[0;48;2;49;50;68;38;2;205;214;244;1m\] \w\[\e[0;38;2;49;50;68m\]'"${__p_rcap}"'\[\e[0m\]${__p_git}${__p_jobs}${__p_dur}${__p_err} ${__p_sym_color}❯\[\e[0m\] '
+    PS1='${__p_dot_color}●\[\e[0m\] ${__p_ctx}${__p_venv}\[\e[1;38;2;137;180;250m\]'"${__p_ico_dir} "'\w\[\e[0m\]${__p_git}${__p_jobs}${__p_dur} \[\e[38;2;166;173;200m\]\$\[\e[0m\] '
 else
     PS1='${__p_ctx}${__p_venv}\w${__p_git}${__p_jobs}${__p_dur}${__p_err} \$ '
 fi
