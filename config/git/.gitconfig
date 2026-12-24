@@ -15,5 +15,7 @@
 	conflictStyle = zdiff3
 [rerere]
 	enabled = true
+[gpg]
+	format = ssh
 [include]
 	path = ~/.gitconfig.local
