@@ -342,6 +342,11 @@ if command -v fzf >/dev/null 2>&1; then
     unset __fzf_bin __fzf_cache
 fi
 
+# Fuzzy-pick a ~/Workspace project and attach/switch to its tmux session
+p() {
+    "$HOME/.config/tmux/popup.sh" project
+}
+
 # Machine-local overrides (untracked)
 if [ -f "$HOME/.bashrc.local" ]; then
     . "$HOME/.bashrc.local"

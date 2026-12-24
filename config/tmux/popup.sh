@@ -23,10 +23,14 @@ cmd_project() {
     )
     [[ -n "$dir" ]] || return 0
     name="$(basename -- "$dir" | tr '.: ' '---')"
-    if ! tmux has-session -t "=$name" 2>/dev/null; then
-        tmux new-session -ds "$name" -c "$dir"
+    if [[ -n "${TMUX:-}" ]]; then
+        if ! tmux has-session -t "=$name" 2>/dev/null; then
+            tmux new-session -ds "$name" -c "$dir"
+        fi
+        tmux switch-client -t "=$name"
+    else
+        exec tmux new-session -As "$name" -c "$dir"
     fi
-    tmux switch-client -t "=$name"
 }
 
 cmd_grep() {
