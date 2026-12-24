@@ -62,9 +62,9 @@ All managed configs and packages live under `config/`:
    ```
 3. **Clone and install:**
    ```bash
-   mkdir -p ~/src
-   git clone git@github.com:sklaokli/dotfiles.git ~/src/dotfiles
-   cd ~/src/dotfiles
+   mkdir -p ~/Workspace/src
+   git clone git@github.com:sklaokli/dotfiles.git ~/Workspace/src/dotfiles
+   cd ~/Workspace/src/dotfiles
    make packages
    exec bash -l
    ```
