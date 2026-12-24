@@ -146,7 +146,31 @@ end
 opt.statusline = "%!v:lua.user_statusline()"
 
 -- Clipboard & files
-opt.clipboard = "unnamedplus" -- sync y/p directly with system Wayland clipboard
+opt.clipboard = "unnamedplus" -- sync y/p directly with system clipboard
+-- Over SSH or without a local display server, copy via OSC 52 (works through tmux & Ghostty)
+local in_ssh = vim.env.SSH_TTY ~= nil or vim.env.SSH_CONNECTION ~= nil
+local has_display = (vim.env.WAYLAND_DISPLAY ~= nil and vim.env.WAYLAND_DISPLAY ~= "")
+    or (vim.env.DISPLAY ~= nil and vim.env.DISPLAY ~= "")
+if in_ssh or not has_display then
+    local osc52 = require("vim.ui.clipboard.osc52")
+    local osc52_cache = { lines = {}, regtype = "v" }
+    local function osc52_copy(reg)
+        local copy_fn = osc52.copy(reg)
+        return function(lines, regtype)
+            osc52_cache.lines = lines
+            osc52_cache.regtype = regtype
+            copy_fn(lines, regtype)
+        end
+    end
+    local function osc52_paste()
+        return { osc52_cache.lines, osc52_cache.regtype }
+    end
+    vim.g.clipboard = {
+        name = "OSC 52",
+        copy = { ["+"] = osc52_copy("+"), ["*"] = osc52_copy("*") },
+        paste = { ["+"] = osc52_paste, ["*"] = osc52_paste },
+    }
+end
 opt.undofile = true           -- persist undo history across sessions
 opt.swapfile = false          -- avoid .swp file clutter
 opt.updatetime = 250

@@ -15,8 +15,10 @@ window-padding-balance = true
 # Mouseless ergonomics & clipboard
 cursor-style = block
 mouse-hide-while-typing = true
+clipboard-write = allow
 clipboard-trim-trailing-spaces = true
 copy-on-select = clipboard
+keybind = ctrl+shift+c=copy_to_clipboard:plain
 scrollback-limit = 10000000
 
 # Shell & SSH integration (ssh-terminfo avoids "unknown terminal xterm-ghostty" on remote hosts)
