@@ -26,19 +26,12 @@ HISTFILESIZE=50000
 # update the values of LINES and COLUMNS.
 shopt -s checkwinsize
 
-# If set, the pattern "**" used in a pathname expansion context will
-# match all files and zero or more directories and subdirectories.
-#shopt -s globstar
-
-# make less more friendly for non-text input files, see lesspipe(1)
-#[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
-
 # set variable identifying the chroot you work in (used in the prompt below)
 if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
     debian_chroot=$(cat /etc/debian_chroot)
 fi
 
-# One-line pure-Bash Catppuccin Mocha Nerd Font prompt (ASCII fallback)
+# One-line pure-Bash Catppuccin Mocha ASCII prompt
 PROMPT_DIRTRIM=2
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
@@ -50,14 +43,6 @@ case "$TERM" in
 esac
 
 if (( __prompt_color )); then
-    __p_ico_dir=$'\xee\x97\xbf'     #  (U+E5FF)
-    __p_ico_git=$'\xee\x9c\xa5'     #  (U+E725)
-    __p_ico_dur=$'\xf3\xb0\x94\x9f' # 󰔟 (U+F051F)
-    __p_ico_job=$'\xef\x80\x93'     #  (U+F013)
-    __p_ico_py=$'\xee\x9c\xbc'      #  (U+E73C)
-    __p_ico_ssh=$'\xee\xac\xba'     #  (U+EB3A)
-    __p_ico_chr=$'\xef\x92\x87'     #  (U+F487)
-
     # Catppuccin Mocha foreground colors (SOH/STX-delimited for PS1 vars)
     __p_c_reset=$'\001\e[0m\002'
     __p_c_subtext=$'\001\e[38;2;166;173;200m\002'
@@ -91,7 +76,7 @@ __prompt_command() {
                 dur="${elapsed}s"
             fi
             if (( __prompt_color )); then
-                __p_dur=" ${__p_c_yellow}${__p_ico_dur} ${dur}${__p_c_reset}"
+                __p_dur=" ${__p_c_yellow}${dur}${__p_c_reset}"
             else
                 __p_dur=" ${dur}"
             fi
@@ -102,7 +87,7 @@ __prompt_command() {
     __p_ctx=''
     if [[ -n "${debian_chroot:-}" ]]; then
         if (( __prompt_color )); then
-            __p_ctx+="${__p_c_subtext}${__p_ico_chr} ${debian_chroot}${__p_c_reset} "
+            __p_ctx+="${__p_c_subtext}(${debian_chroot})${__p_c_reset} "
         else
             __p_ctx+="(${debian_chroot}) "
         fi
@@ -115,7 +100,7 @@ __prompt_command() {
         fi
     elif [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]]; then
         if (( __prompt_color )); then
-            __p_ctx+="${__p_c_peach}${__p_ico_ssh} ${USER}@${HOSTNAME%%.*}${__p_c_reset} "
+            __p_ctx+="${__p_c_peach}${USER}@${HOSTNAME%%.*}${__p_c_reset} "
         else
             __p_ctx+="${USER}@${HOSTNAME%%.*} "
         fi
@@ -125,7 +110,7 @@ __prompt_command() {
     __p_venv=''
     if [[ -n "${VIRTUAL_ENV:-}" ]]; then
         if (( __prompt_color )); then
-            __p_venv="${__p_c_teal}${__p_ico_py} ${VIRTUAL_ENV##*/}${__p_c_reset} "
+            __p_venv="${__p_c_teal}(${VIRTUAL_ENV##*/})${__p_c_reset} "
         else
             __p_venv="(${VIRTUAL_ENV##*/}) "
         fi
@@ -191,7 +176,7 @@ __prompt_command() {
             local _gflags="${_gunst}${_gstag}${_gstsh}${_guntr}${_gup}"
             local git_info="${_gbranch}${_gflags:+ ${_gflags}}"
             if (( __prompt_color )); then
-                __p_git=" ${__p_c_mauve}${__p_ico_git} ${git_info}${__p_c_reset}"
+                __p_git=" ${__p_c_mauve}(${git_info})${__p_c_reset}"
             else
                 __p_git=" (${git_info})"
             fi
@@ -206,7 +191,7 @@ __prompt_command() {
         local -a job_pids=()
         readarray -t job_pids <<< "$jobs_out"
         if (( __prompt_color )); then
-            __p_jobs=" ${__p_c_sky}${__p_ico_job} ${#job_pids[@]}${__p_c_reset}"
+            __p_jobs=" ${__p_c_sky}[${#job_pids[@]}j]${__p_c_reset}"
         else
             __p_jobs=" [${#job_pids[@]}j]"
         fi
@@ -265,7 +250,7 @@ unset __prompt_hook_registered
 
 # Static PS1 so terminal shell integration (e.g., Ghostty OSC 133) stays intact
 if (( __prompt_color )); then
-    PS1='${__p_dot_color}●\[\e[0m\] ${__p_ctx}${__p_venv}\[\e[1;38;2;137;180;250m\]'"${__p_ico_dir} "'\w\[\e[0m\]${__p_git}${__p_jobs}${__p_dur} \[\e[38;2;166;173;200m\]\$\[\e[0m\] '
+    PS1='${__p_dot_color}*\[\e[0m\] ${__p_ctx}${__p_venv}\[\e[1;38;2;137;180;250m\]\w\[\e[0m\]${__p_git}${__p_jobs}${__p_dur} \[\e[1;38;2;180;190;254m\]\$\[\e[0m\] '
 else
     PS1='${__p_ctx}${__p_venv}\w${__p_git}${__p_jobs}${__p_dur}${__p_err} \$ '
 fi
@@ -279,32 +264,13 @@ if [[ "${GHOSTTY_SHELL_FEATURES:-}" != *title* ]]; then
     esac
 fi
 
-# enable color support of ls and also add handy aliases
+# Enable color support for ls
 if [ -x /usr/bin/dircolors ]; then
     if [ -z "${LS_COLORS:-}" ]; then
         test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
     fi
     alias ls='ls --color=auto'
-    #alias dir='dir --color=auto'
-    #alias vdir='vdir --color=auto'
-
-    #alias grep='grep --color=auto'
-    #alias fgrep='fgrep --color=auto'
-    #alias egrep='egrep --color=auto'
 fi
-
-# colored GCC warnings and errors
-#export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
-
-# some more ls aliases
-#alias ll='ls -l'
-#alias la='ls -A'
-#alias l='ls -CF'
-
-# Alias definitions.
-# You may want to put all your additions into a separate file like
-# ~/.bash_aliases, instead of adding them here directly.
-# See /usr/share/doc/bash-doc/examples in the bash-doc package.
 
 if [ -f ~/.bash_aliases ]; then
     . ~/.bash_aliases
@@ -322,12 +288,11 @@ if ! shopt -oq posix; then
 fi
 
 
-# >>> Codex installer >>>
+# Ensure ~/.local/bin is on PATH in non-login shells
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH" ;;
 esac
-# <<< Codex installer <<<
 export PATH
 
 # Default editor and pager behavior
