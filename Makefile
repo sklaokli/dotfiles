@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 SHELL := /usr/bin/env bash
-SHELL_SCRIPTS := install.sh config/gnome/setup.sh
+SHELL_SCRIPTS := install.sh config/gnome/setup.sh config/tmux/popup.sh
 BASH_CONFIGS := config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile
 
 .PHONY: help install packages keyd gnome lint fmt test-docker
