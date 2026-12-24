@@ -2,6 +2,8 @@
 # Helper commands for tmux display-popup bindings (~/.config/tmux/popup.sh)
 set -euo pipefail
 
+WORKSPACE_DIR="${WORKSPACE_DIR:-$HOME/Workspace}"
+
 copy_text() {
     local text="$1"
     printf '%s' "$text" | tmux load-buffer -
@@ -15,7 +17,7 @@ copy_text() {
 cmd_project() {
     local dir name
     dir=$(
-        for d in "$HOME"/Workspace/src/*/ "$HOME/Workspace/notes" "$HOME/Workspace/scratch"; do
+        for d in "$WORKSPACE_DIR"/src/*/ "$WORKSPACE_DIR/notes" "$WORKSPACE_DIR/scratch"; do
             [[ -d "$d" ]] || continue
             d="${d%/}"
             printf '%s\t%s\n' "$d" "${d##*/}"
@@ -36,9 +38,9 @@ cmd_project() {
 cmd_grep() {
     local search_dir="$PWD"
     local prompt="Grep ❯ "
-    if [[ "$search_dir" == "$HOME" && -d "$HOME/Workspace" ]]; then
-        search_dir="$HOME/Workspace"
-        prompt="Grep (Workspace) ❯ "
+    if [[ "$search_dir" == "$HOME" && -d "$WORKSPACE_DIR" ]]; then
+        search_dir="$WORKSPACE_DIR"
+        prompt="Grep ($(basename -- "$WORKSPACE_DIR")) ❯ "
     fi
     cd "$search_dir"
 
@@ -73,7 +75,7 @@ cmd_git() {
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         local repo
         repo=$(
-            for d in "$HOME"/Workspace/src/*/; do
+            for d in "$WORKSPACE_DIR"/src/*/; do
                 [[ -d "$d/.git" || -f "$d/.git" ]] || continue
                 d="${d%/}"
                 printf '%s\t%s\n' "$d" "${d##*/}"
