@@ -2,6 +2,13 @@
 
 Personal Debian / Ubuntu dotfiles and curated `apt` package list.
 
+## Scope
+
+Keep this repo focused on **how you work**, not what you're currently working on:
+
+- **In scope:** personal configs (shell, editor, terminal, multiplexer, Git, SSH, desktop/keybindings) and universal baseline CLI tools in `config/apt/packages.txt`.
+- **Out of scope:** project-specific language toolchains/runtimes, heavy daemons (e.g. Docker), compiled binaries, and secrets or host-specific settings (use the untracked `*.local` overrides below).
+
 ## Quick start
 
 Link dotfiles into `~` (no `sudo` required):
@@ -63,7 +70,6 @@ All managed configs and packages live under `config/`:
    ```
 4. **Optional post-install setup:**
    - GitHub CLI login: `gh auth login`
-   - Docker without `sudo`: `sudo usermod -aG docker "$USER"` (log out and back in)
 
 ## Machine-local overrides (untracked)
 
