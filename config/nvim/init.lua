@@ -224,11 +224,16 @@ local function fzf_float(title, cmd, on_select)
                 end
                 local lines = vim.fn.filereadable(tmp) == 1 and vim.fn.readfile(tmp) or {}
                 pcall(os.remove, tmp)
-                if code == 0 and lines[1] and lines[1] ~= "" then
+                local key = lines[1] or ""
+                local sel = lines[2]
+                if code == 0 and sel and sel ~= "" then
                     if vim.api.nvim_win_is_valid(origin_win) then
                         vim.api.nvim_set_current_win(origin_win)
                     end
-                    on_select(lines[1])
+                    local open_cmd = key == "ctrl-v" and "vsplit"
+                        or key == "ctrl-x" and "split"
+                        or "edit"
+                    on_select(sel, open_cmd)
                 end
             end)
         end,
@@ -240,21 +245,24 @@ if vim.fn.executable("fzf") == 1 then
     local fd_cmd = vim.fn.executable("fdfind") == 1 and "fdfind --type f --hidden --follow --exclude .git"
         or vim.fn.executable("fd") == 1 and "fd --type f --hidden --follow --exclude .git"
         or "find . -type f -not -path '*/.git/*'"
+    local fzf_split_opts = "--expect=ctrl-v,ctrl-x --header='Enter: open  Ctrl-v: vsplit  Ctrl-x: split'"
 
     map("n", "<leader>f", function()
-        fzf_float("Find Files", fd_cmd .. " | fzf --reverse --prompt='Files ❯ '", function(sel)
-            vim.cmd.edit(vim.fn.fnameescape(sel))
+        local cmd = fd_cmd .. " | fzf --reverse --prompt='Files ❯ ' " .. fzf_split_opts
+        fzf_float("Find Files", cmd, function(sel, open_cmd)
+            vim.cmd[open_cmd](vim.fn.fnameescape(sel))
         end)
     end, { desc = "Fuzzy find files (fzf)" })
 
     if vim.fn.executable("rg") == 1 then
         map("n", "<leader>g", function()
             local cmd = "fzf --reverse --disabled --delimiter=: --prompt='Grep ❯ ' "
-                .. "--bind 'change:reload:rg --line-number --no-heading --smart-case -- {q} || true'"
-            fzf_float("Live Grep", cmd, function(sel)
+                .. fzf_split_opts
+                .. " --bind 'change:reload:rg --line-number --no-heading --smart-case -- {q} || true'"
+            fzf_float("Live Grep", cmd, function(sel, open_cmd)
                 local path, lnum = sel:match("^(.-):(%d+):")
                 if path then
-                    vim.cmd.edit(vim.fn.fnameescape(path))
+                    vim.cmd[open_cmd](vim.fn.fnameescape(path))
                     vim.api.nvim_win_set_cursor(0, { tonumber(lnum), 0 })
                     vim.cmd("normal! zz")
                 end
