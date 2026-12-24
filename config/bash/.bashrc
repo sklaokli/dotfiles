@@ -42,20 +42,6 @@ fi
 PROMPT_DIRTRIM=2
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
-# Load git prompt helper (Debian/Ubuntu)
-if ! declare -F __git_ps1 >/dev/null 2>&1; then
-    if [ -r /usr/lib/git-core/git-sh-prompt ]; then
-        . /usr/lib/git-core/git-sh-prompt
-    elif [ -r /etc/bash_completion.d/git-prompt ]; then
-        . /etc/bash_completion.d/git-prompt
-    fi
-fi
-
-GIT_PS1_SHOWDIRTYSTATE=1
-GIT_PS1_SHOWSTASHSTATE=1
-GIT_PS1_SHOWUNTRACKEDFILES=1
-GIT_PS1_SHOWUPSTREAM="auto"
-
 __prompt_color=0
 case "$TERM" in
     xterm-color|*-256color|xterm-ghostty|tmux*|screen*|alacritty|foot*|kitty*)
@@ -169,12 +155,65 @@ __prompt_command() {
         fi
     fi
 
-    # Git branch & status (only inside a git repository)
+    # Git branch & status (zero forks outside git repos; single git call inside)
     __p_git=''
-    if declare -F __git_ps1 >/dev/null 2>&1; then
-        local git_info
-        git_info=$(__git_ps1 '%s')
-        if [[ -n "$git_info" ]]; then
+    local _gd=$PWD _in_git=0
+    while [[ -n "$_gd" ]]; do
+        if [[ -e "$_gd/.git" ]]; then
+            _in_git=1
+            break
+        fi
+        _gd=${_gd%/*}
+    done
+    [[ -e "/.git" ]] && _in_git=1
+
+    if (( _in_git )); then
+        local _gline _goid='' _gbranch='' _gup='' _gunst='' _gstag='' _gstsh='' _guntr=''
+        while IFS= read -r _gline; do
+            case "$_gline" in
+                '# branch.oid '*)
+                    _goid=${_gline:13:7}
+                    ;;
+                '# branch.head '*)
+                    _gbranch=${_gline:14}
+                    [[ "$_gbranch" == "(detached)" ]] && _gbranch="(${_goid})"
+                    ;;
+                '# branch.ab '*)
+                    local _ab=${_gline:12}
+                    local _ahead=${_ab%% *}
+                    local _behind=${_ab##* }
+                    _ahead=${_ahead#+}
+                    _behind=${_behind#-}
+                    if (( _ahead > 0 && _behind > 0 )); then
+                        _gup='<>'
+                    elif (( _ahead > 0 )); then
+                        _gup='>'
+                    elif (( _behind > 0 )); then
+                        _gup='<'
+                    else
+                        _gup='='
+                    fi
+                    ;;
+                '# stash '*)
+                    (( ${_gline:8} > 0 )) && _gstsh='$'
+                    ;;
+                '1 '*|'2 '*)
+                    [[ "${_gline:2:1}" != '.' ]] && _gstag='+'
+                    [[ "${_gline:3:1}" != '.' ]] && _gunst='*'
+                    ;;
+                'u '*)
+                    _gstag='+'
+                    _gunst='*'
+                    ;;
+                '? '*)
+                    _guntr='%'
+                    ;;
+            esac
+        done < <(git --no-optional-locks status --porcelain=v2 --branch --show-stash 2>/dev/null)
+
+        if [[ -n "$_gbranch" ]]; then
+            local _gflags="${_gunst}${_gstag}${_gstsh}${_guntr}${_gup}"
+            local git_info="${_gbranch}${_gflags:+ ${_gflags}}"
             if (( __prompt_color )); then
                 __p_git=" ${__p_pill_git}${git_info}${__p_pill_end}"
             else
@@ -214,6 +253,12 @@ __prompt_command() {
 
     # Preserve exit status for downstream hooks (e.g., Ghostty shell integration)
     return "$exit_code"
+}
+
+# Keep `clear` aligned with new windows and Ctrl-L (no leading blank line on row 1)
+clear() {
+    __prompt_started=0
+    command clear "$@"
 }
 
 # Record command start time before execution (zero forks, skipped on empty Enter)
@@ -265,7 +310,9 @@ fi
 
 # enable color support of ls and also add handy aliases
 if [ -x /usr/bin/dircolors ]; then
-    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    if [ -z "${LS_COLORS:-}" ]; then
+        test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    fi
     alias ls='ls --color=auto'
     #alias dir='dir --color=auto'
     #alias vdir='vdir --color=auto'
@@ -323,8 +370,17 @@ fi
 export LESS='-iFRX'
 export LESSHISTFILE='-'
 
+# Readline ergonomics: case-insensitive single-Tab completion & Up/Down prefix history search
+if [[ -t 0 ]]; then
+    bind 'set completion-ignore-case on'
+    bind 'set show-all-if-ambiguous on'
+    bind '"\e[A": history-search-backward'
+    bind '"\e[B": history-search-forward'
+fi
+
 # fzf keybindings (Ctrl-R history, Ctrl-T files, Alt-C cd) and completion
 if command -v fzf >/dev/null 2>&1; then
+    export FZF_DEFAULT_OPTS="--reverse --prompt='❯ ' --color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc,marker:#a6e3a1,fg+:#cdd6f4,prompt:#89b4fa,hl+:#f38ba8,border:#89b4fa"
     if command -v fdfind >/dev/null 2>&1; then
         export FZF_DEFAULT_COMMAND='fdfind --type f --hidden --follow --exclude .git'
         export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
@@ -334,11 +390,20 @@ if command -v fzf >/dev/null 2>&1; then
         export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
         export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
     fi
-    if fzf --bash >/dev/null 2>&1; then
-        eval "$(fzf --bash)"
-    elif [ -f /usr/share/doc/fzf/examples/key-bindings.bash ]; then
-        . /usr/share/doc/fzf/examples/key-bindings.bash
+    __fzf_bin=$(type -P fzf)
+    __fzf_cache="${XDG_CACHE_HOME:-$HOME/.cache}/fzf-bash.sh"
+    if [[ -r "$__fzf_cache" && ! "$__fzf_bin" -nt "$__fzf_cache" ]]; then
+        . "$__fzf_cache"
+    elif mkdir -p "${__fzf_cache%/*}" 2>/dev/null && fzf --bash > "${__fzf_cache}.tmp" 2>/dev/null; then
+        mv -f "${__fzf_cache}.tmp" "$__fzf_cache" 2>/dev/null
+        . "$__fzf_cache"
+    else
+        rm -f "${__fzf_cache}.tmp" 2>/dev/null
+        if [ -f /usr/share/doc/fzf/examples/key-bindings.bash ]; then
+            . /usr/share/doc/fzf/examples/key-bindings.bash
+        fi
     fi
+    unset __fzf_bin __fzf_cache
 fi
 
 # Machine-local overrides (untracked)
