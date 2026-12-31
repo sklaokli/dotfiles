@@ -39,13 +39,14 @@ All managed configs and packages live under `config/`:
 | `config/git/.gitconfig` | `~/.gitconfig` | Git identity & defaults (`main`, `histogram`, `zdiff3`, `rerere`) |
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
-| `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, minimal chrome) |
-| `config/nvim/init.lua` | `~/.config/nvim/init.lua` | Minimal zero-plugin Neovim config (Wayland clipboard, `rg` grep) |
+| `config/fontconfig/65-thai.conf` | `~/.config/fontconfig/conf.d/65-thai.conf` | Thai font fallbacks (`Tlwg Typo` for monospace, `Noto Looped Thai` for sans-serif) |
+| `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, Thai monospace fallback, minimal chrome) |
+| `config/nvim/init.lua` | `~/.config/nvim/init.lua` | Minimal zero-plugin Neovim config (Wayland clipboard, `rg` grep, Thai `langmap`, Markdown reading) |
 | `config/tmux/tmux.conf` | `~/.config/tmux/tmux.conf` | Minimal `tmux` config (`Ctrl+s` prefix, vi copy-mode, Catppuccin Mocha) |
-| `config/tmux/popup.sh` | `~/.config/tmux/popup.sh` | Helper for `tmux` popups (project, grep, git log, machine status) |
+| `config/tmux/popup.sh` | `~/.config/tmux/popup.sh` | Helper for `tmux` popups (project, git log) |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
-| `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`) + minimal desktop polish |
+| `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`), US/Thai input (`Alt+Shift`), minimal polish |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap
@@ -92,7 +93,10 @@ Never commit secrets or host-specific settings. Use these untracked files instea
   ```
 - **Check for dangling symlinks** after removing or renaming tracked files:
   ```bash
-  find "$HOME" "$HOME/.local/bin" "$HOME/.config/git" "$HOME/.ssh" -maxdepth 1 -xtype l
+  find "$HOME" "$HOME/.local/bin" "$HOME/.ssh" "$HOME/.config" \
+    "$HOME/.config/git" "$HOME/.config/fontconfig/conf.d" \
+    "$HOME/.config/ghostty" "$HOME/.config/nvim" "$HOME/.config/tmux" \
+    -maxdepth 1 -xtype l 2>/dev/null
   ```
 - **Sync on another machine:**
   ```bash

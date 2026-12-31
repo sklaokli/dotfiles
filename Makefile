@@ -23,9 +23,10 @@ keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
 gnome: ## Apply keyboard-only GNOME desktop & workspace setup
 	./config/gnome/setup.sh
 
-lint: ## Run bash -n and shellcheck on scripts and shell configs
+lint: ## Run bash -n, shellcheck, and XML check on scripts and configs
 	bash -n $(SHELL_SCRIPTS) $(BASH_CONFIGS)
 	shellcheck -x $(SHELL_SCRIPTS)
+	python3 -c "import xml.etree.ElementTree as ET; ET.parse('config/fontconfig/65-thai.conf')"
 
 fmt: ## Format shell scripts in place with shfmt
 	shfmt -i 4 -w $(SHELL_SCRIPTS)
