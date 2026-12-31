@@ -23,7 +23,7 @@ Bootstrap a new Debian / Ubuntu machine (install `apt` packages from `config/apt
 make packages         # or ./install.sh --packages
 ```
 
-Run `make` (or `make help`) to list available targets (`install`, `packages`, `keyd`, `gnome`, `lint`, `fmt`, `test-docker`).
+Run `make` (or `make help`) to list available targets (`install`, `packages`, `keyd`, `gnome`, `ufw`, `lint`, `fmt`, `test-docker`).
 
 `install.sh` is idempotent: it creates symlinks into `~`, leaves matching symlinks untouched, and backs up any differing existing files (`*.bak.<timestamp>`) before replacing them.
 
@@ -48,6 +48,7 @@ All managed configs and packages live under `config/`:
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
 | `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`), US/Thai input (`Alt+Shift`), minimal polish |
+| `config/ufw/setup.sh` | *(`ufw` via `make ufw`)* | Baseline firewall (deny incoming, allow outgoing, LocalSend 53317) |
 | `config/apt/packages.txt` | *(read by `install.sh`)* | Hand-curated `apt` package list for `--packages` |
 
 ## New machine bootstrap
@@ -72,6 +73,9 @@ All managed configs and packages live under `config/`:
    exec bash -l
    ```
 4. **Optional post-install setup:**
+   - System keymap (`Caps Lock` → `Esc`/`Ctrl`): `make keyd`
+   - GNOME workspaces & desktop polish: `make gnome`
+   - Baseline UFW firewall: `make ufw`
    - GitHub CLI login: `gh auth login`
 
 ## Machine-local overrides (untracked)

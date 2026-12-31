@@ -1,10 +1,10 @@
 .DEFAULT_GOAL := help
 
 SHELL := /usr/bin/env bash
-SHELL_SCRIPTS := install.sh config/gnome/setup.sh
+SHELL_SCRIPTS := install.sh config/gnome/setup.sh config/ufw/setup.sh
 BASH_CONFIGS := config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile
 
-.PHONY: help install packages keyd gnome lint fmt test-docker
+.PHONY: help install packages keyd gnome ufw lint fmt test-docker
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[1;36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -22,6 +22,9 @@ keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
 
 gnome: ## Apply keyboard-only GNOME desktop & workspace setup
 	./config/gnome/setup.sh
+
+ufw: ## Apply baseline UFW firewall rules and enable service (sudo)
+	./config/ufw/setup.sh
 
 lint: ## Run bash -n, shellcheck, and XML check on scripts and configs
 	bash -n $(SHELL_SCRIPTS) $(BASH_CONFIGS)

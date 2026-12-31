@@ -18,5 +18,6 @@ shellcheck
 shfmt
 tmux
 tree
+ufw
 wl-clipboard
 zoxide
