@@ -41,7 +41,8 @@ All managed configs and packages live under `config/`:
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
 | `config/fontconfig/65-thai.conf` | `~/.config/fontconfig/conf.d/65-thai.conf` | Thai font fallbacks (`Tlwg Typo` for monospace, `Noto Looped Thai` for sans-serif) |
 | `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, Thai monospace fallback, minimal chrome) |
-| `config/nvim/init.lua` | `~/.config/nvim/init.lua` | Minimal zero-plugin Neovim config (Wayland clipboard, `rg` grep, Thai `langmap`, Markdown reading) |
+| `config/nvim/init.lua` | `~/.config/nvim/init.lua` | LazyVim entrypoint (+ optional `~/.config/nvim/local.lua`) |
+| `config/nvim/lua/` | `~/.config/nvim/lua` | LazyVim config (Catppuccin Mocha transparent, Wayland/OSC 52 clipboard, Thai `langmap`, 4-space indent) |
 | `config/tmux/tmux.conf` | `~/.config/tmux/tmux.conf` | Minimal `tmux` config (`Ctrl+s` prefix, vi copy-mode, Catppuccin Mocha) |
 | `config/tmux/popup.sh` | `~/.config/tmux/popup.sh` | Helper for `tmux` git log popup |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
