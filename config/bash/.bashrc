@@ -306,6 +306,17 @@ fi
 export LESS='-iFRX'
 export LESSHISTFILE='-'
 
+# bat: inherit terminal ANSI palette (Catppuccin Mocha) and colorize man pages
+if command -v bat >/dev/null 2>&1; then
+    export BAT_THEME='ansi'
+    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+    export MANROFFOPT='-c'
+elif command -v batcat >/dev/null 2>&1; then
+    export BAT_THEME='ansi'
+    export MANPAGER="sh -c 'col -bx | batcat -l man -p'"
+    export MANROFFOPT='-c'
+fi
+
 # Readline ergonomics: case-insensitive single-Tab completion & Up/Down prefix history search
 if [[ -t 0 ]]; then
     bind 'set completion-ignore-case on'
@@ -340,6 +351,22 @@ if command -v fzf >/dev/null 2>&1; then
         fi
     fi
     unset __fzf_bin __fzf_cache
+fi
+
+# zoxide (smart directory jumping via z / zi)
+if command -v zoxide >/dev/null 2>&1; then
+    __zoxide_bin=$(type -P zoxide)
+    __zoxide_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zoxide-bash.sh"
+    if [[ -r "$__zoxide_cache" && ! "$__zoxide_bin" -nt "$__zoxide_cache" ]]; then
+        . "$__zoxide_cache"
+    elif mkdir -p "${__zoxide_cache%/*}" 2>/dev/null && zoxide init bash > "${__zoxide_cache}.tmp" 2>/dev/null; then
+        mv -f "${__zoxide_cache}.tmp" "$__zoxide_cache" 2>/dev/null
+        . "$__zoxide_cache"
+    else
+        rm -f "${__zoxide_cache}.tmp" 2>/dev/null
+        eval "$(zoxide init bash)"
+    fi
+    unset __zoxide_bin __zoxide_cache
 fi
 
 # Machine-local overrides (untracked)

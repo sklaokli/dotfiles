@@ -1,3 +1,5 @@
+bat
+btop
 curl
 fd-find
 fonts-noto-core
@@ -9,6 +11,7 @@ ghostty
 git
 jq
 keyd
+lazygit
 neovim
 ripgrep
 shellcheck
@@ -16,3 +19,4 @@ shfmt
 tmux
 tree
 wl-clipboard
+zoxide
