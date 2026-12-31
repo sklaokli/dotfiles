@@ -44,7 +44,6 @@ All managed configs and packages live under `config/`:
 | `config/nvim/init.lua` | `~/.config/nvim/init.lua` | LazyVim entrypoint (+ optional `~/.config/nvim/local.lua`) |
 | `config/nvim/lua/` | `~/.config/nvim/lua` | LazyVim config (Catppuccin Mocha transparent, Wayland/OSC 52 clipboard, Thai `langmap`, 4-space indent) |
 | `config/tmux/tmux.conf` | `~/.config/tmux/tmux.conf` | Minimal `tmux` config (`Ctrl+s` prefix, vi copy-mode, Catppuccin Mocha) |
-| `config/tmux/popup.sh` | `~/.config/tmux/popup.sh` | Helper for `tmux` git log popup |
 | `config/xdg/xdg-terminals.list` | `~/.config/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
 | `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`), US/Thai input (`Alt+Shift`), minimal polish |
