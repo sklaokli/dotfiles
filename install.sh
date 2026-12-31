@@ -105,6 +105,50 @@ link_file() {
     printf 'link    %s -> %s\n' "$dst" "$src"
 }
 
+link_firefox_user_js() {
+    local src="$DOTFILES_DIR/config/firefox/user.js"
+    local base ini rel_path profile_dir
+    local linked=0
+
+    for base in \
+        "$HOME/snap/firefox/common/.mozilla/firefox" \
+        "$HOME/.mozilla/firefox"; do
+        ini="$base/profiles.ini"
+        [[ -f "$ini" ]] || continue
+
+        rel_path="$(
+            awk -F= '
+                /^\[Profile/ { in_profile=1; path=""; is_def=0; next }
+                /^\[/        { if (in_profile && is_def && path != "") { print path; exit } in_profile=0 }
+                in_profile && $1 == "Path"    { path=$2 }
+                in_profile && $1 == "Default" && $2 == "1" { is_def=1 }
+                END { if (in_profile && is_def && path != "") print path }
+            ' "$ini"
+        )"
+
+        if [[ -z "$rel_path" ]]; then
+            rel_path="$(
+                awk -F= '
+                    /^\[Install/ { in_inst=1; next }
+                    /^\[/        { in_inst=0 }
+                    in_inst && $1 == "Default" { print $2; exit }
+                ' "$ini"
+            )"
+        fi
+
+        [[ -n "$rel_path" ]] || continue
+        profile_dir="$base/$rel_path"
+        [[ -d "$profile_dir" ]] || continue
+
+        link_file "$src" "$profile_dir/user.js"
+        linked=1
+    done
+
+    if ((!linked)); then
+        printf 'skip    firefox user.js (no Firefox profile found)\n'
+    fi
+}
+
 if ((INSTALL_PACKAGES)); then
     install_packages
 fi
@@ -125,4 +169,5 @@ link_file "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
 link_file "$DOTFILES_DIR/config/nvim/init.lua" "$HOME/.config/nvim/init.lua"
 link_file "$DOTFILES_DIR/config/nvim/lua" "$HOME/.config/nvim/lua"
 link_file "$DOTFILES_DIR/config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf"
-link_file "$DOTFILES_DIR/config/xdg/xdg-terminals.list" "$HOME/.config/xdg-terminals.list"
+link_file "$DOTFILES_DIR/config/xdg/xdg-terminals.list" "$HOME/.config/xdg/xdg-terminals.list"
+link_firefox_user_js
