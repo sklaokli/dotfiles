@@ -39,7 +39,7 @@ All managed configs and packages live under `config/`:
 | `config/git/.gitconfig` | `~/.gitconfig` | Git identity & defaults (`main`, `histogram`, `zdiff3`, `rerere`) |
 | `config/git/ignore` | `~/.config/git/ignore` | Global Git ignore patterns |
 | `config/ssh/config` | `~/.ssh/config` | Non-secret SSH client config (GitHub + multiplexing) |
-| `config/firefox/user.js` | `<firefox-profile>/user.js` | Minimal Firefox prefs (512 MB cache cap, HTTPS-only, less telemetry/clutter) |
+| `config/firefox/user.js` | `<firefox-profile>/user.js` | Minimal Firefox prefs (512 MB cache cap, HTTPS-only, DoH, less telemetry/clutter) |
 | `config/fontconfig/65-thai.conf` | `~/.config/fontconfig/conf.d/65-thai.conf` | Thai font fallbacks (`Tlwg Typo` for monospace, `Noto Looped Thai` for sans-serif) |
 | `config/ghostty/config` | `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, Thai monospace fallback, minimal chrome) |
 | `config/nvim/init.lua` | `~/.config/nvim/init.lua` | LazyVim entrypoint (+ optional `~/.config/nvim/local.lua`) |

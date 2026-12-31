@@ -16,6 +16,8 @@ user_pref("content.notify.interval", 100000);
 
 // --- Privacy & security (zero-breakage defaults) ---
 user_pref("dom.security.https_only_mode", true);
+// DNS over HTTPS (Increased Protection: DoH with automatic local/campus fallback)
+user_pref("network.trr.mode", 2);
 user_pref("privacy.globalprivacycontrol.enabled", true);
 user_pref("network.prefetch-next", false);
 user_pref("network.dns.disablePrefetch", true);
