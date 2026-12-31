@@ -93,6 +93,36 @@ local function apply_catppuccin()
     hl(0, "DiagnosticInfo", { fg = mocha.sky })
     hl(0, "DiagnosticHint", { fg = mocha.teal })
 
+    -- Markdown (Tree-sitter + classic syntax fallbacks)
+    hl(0, "@markup.heading.1", { fg = mocha.blue, bold = true })
+    hl(0, "@markup.heading.2", { fg = mocha.lavender, bold = true })
+    hl(0, "@markup.heading.3", { fg = mocha.teal, bold = true })
+    hl(0, "@markup.heading.4", { fg = mocha.yellow, bold = true })
+    hl(0, "@markup.heading.5", { fg = mocha.peach, bold = true })
+    hl(0, "@markup.heading.6", { fg = mocha.mauve, bold = true })
+    hl(0, "@markup.strong", { fg = mocha.text, bold = true })
+    hl(0, "@markup.italic", { fg = mocha.text, italic = true })
+    hl(0, "@markup.strikethrough", { fg = mocha.overlay0, strikethrough = true })
+    hl(0, "@markup.raw", { fg = mocha.peach, bg = mocha.surface0 })
+    hl(0, "@markup.raw.block", { fg = mocha.text })
+    hl(0, "@markup.link", { fg = mocha.sky })
+    hl(0, "@markup.link.label", { fg = mocha.sky, underline = true })
+    hl(0, "@markup.link.url", { fg = mocha.overlay2, italic = true })
+    hl(0, "@markup.list", { fg = mocha.teal, bold = true })
+    hl(0, "@markup.quote", { fg = mocha.subtext0, italic = true })
+    hl(0, "markdownH1", { link = "@markup.heading.1" })
+    hl(0, "markdownH2", { link = "@markup.heading.2" })
+    hl(0, "markdownH3", { link = "@markup.heading.3" })
+    hl(0, "markdownH4", { link = "@markup.heading.4" })
+    hl(0, "markdownH5", { link = "@markup.heading.5" })
+    hl(0, "markdownH6", { link = "@markup.heading.6" })
+    hl(0, "markdownCode", { link = "@markup.raw" })
+    hl(0, "markdownCodeBlock", { link = "@markup.raw.block" })
+    hl(0, "markdownUrl", { link = "@markup.link.url" })
+    hl(0, "markdownLinkText", { link = "@markup.link.label" })
+    hl(0, "markdownListMarker", { link = "@markup.list" })
+    hl(0, "markdownBlockquote", { link = "@markup.quote" })
+
     -- Statusline
     hl(0, "StatusLine", { fg = mocha.text, bg = mocha.surface0 })
     hl(0, "StatusLineNC", { fg = mocha.overlay0, bg = mocha.mantle })
@@ -212,10 +242,18 @@ local map = vim.keymap.set
 -- Clear search highlight with Esc
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
 
--- Quick save, quit, and built-in file explorer (Netrw)
+-- Quick save, quit, external open, and built-in file explorer (Netrw)
 map("n", "<leader>w", "<cmd>write<CR>", { desc = "Save file" })
 map("n", "<leader>q", "<cmd>quit<CR>", { desc = "Quit window" })
 map("n", "<leader>e", "<cmd>Explore<CR>", { desc = "Open file explorer" })
+map("n", "<leader>x", function()
+    local path = vim.fn.expand("%:p")
+    if path == "" then
+        vim.notify("No file path for current buffer", vim.log.levels.WARN)
+        return
+    end
+    vim.ui.open(path)
+end, { desc = "Open file externally (Papers / Firefox)" })
 
 -- Floating fzf file & live-grep pickers (zero plugins; inherits Catppuccin FZF_DEFAULT_OPTS)
 local function fzf_float(title, cmd, on_select)
@@ -382,8 +420,72 @@ vim.api.nvim_create_autocmd("FileType", {
     callback = function()
         vim.opt_local.wrap = true
         vim.opt_local.linebreak = true
+        vim.opt_local.breakindent = true
     end,
 })
+
+-- Markdown reading polish: conceal syntax, Tree-sitter, fzf heading jumper
+vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "markdown",
+    callback = function(args)
+        vim.opt_local.conceallevel = 2
+        vim.opt_local.concealcursor = ""
+        pcall(vim.treesitter.start, args.buf)
+
+        -- <leader>o: jump to Markdown headings via fzf (skips fenced code blocks)
+        map("n", "<leader>o", function()
+            local lines = vim.api.nvim_buf_get_lines(args.buf, 0, -1, false)
+            local headings = {}
+            local in_fence = false
+            for idx, line in ipairs(lines) do
+                if line:match("^%s*```") or line:match("^%s*~~~") then
+                    in_fence = not in_fence
+                elseif not in_fence and line:match("^#+%s+") then
+                    headings[#headings + 1] = string.format("%d:%s", idx, line)
+                end
+            end
+            if #headings == 0 then
+                vim.notify("No Markdown headings found", vim.log.levels.INFO)
+                return
+            end
+            if vim.fn.executable("fzf") ~= 1 then
+                vim.cmd("normal! gO")
+                return
+            end
+            local list_tmp = vim.fn.tempname()
+            vim.fn.writefile(headings, list_tmp)
+            local cmd = "fzf --reverse --delimiter=: --with-nth=2.. --prompt='Headings ❯ '"
+                .. " --expect=ctrl-v,ctrl-x --header='Enter: jump  Ctrl-v: vsplit  Ctrl-x: split' < "
+                .. vim.fn.shellescape(list_tmp)
+                .. "; rc=$?; rm -f "
+                .. vim.fn.shellescape(list_tmp)
+                .. "; exit $rc"
+            fzf_float("Markdown Headings", cmd, function(sel, open_cmd)
+                local lnum = tonumber(sel:match("^(%d+):"))
+                if lnum then
+                    if open_cmd ~= "edit" then
+                        vim.cmd(open_cmd)
+                    end
+                    vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+                    vim.cmd("normal! zz")
+                end
+            end)
+        end, { buffer = args.buf, desc = "Jump to Markdown heading" })
+    end,
+})
+
+-- Thai Kedmanee langmap (Normal/Visual/Operator commands work even while Thai layout is active)
+opt.langmap = table.concat({
+    [[ๅ1,ภ4,ถ5,ุ6,ึ7,ค8,ต9,จ0,ข-,ช=]],
+    [[๑@,๒#,๓$,๔%,ู^,฿&,๕*,๖(,๗),๘_,๙+]],
+    [[ๆq,ไw,ำe,พr,ะt,ัy,ีu,รi,นo,ยp,บ[,ล],ฃ\\]],
+    [[๐Q,ฎE,ฑR,ธT,ํY,๊U,ณI,ฯO,ญP,ฐ{,ฅ|]],
+    [[ฟa,หs,กd,ดf,เg,้h,่j,าk,สl,ว\;,ง']],
+    [[ฤA,ฆS,ฏD,โF,ฌG,็H,๋J,ษK,ศL,ซ:]],
+    [[ผz,ปx,แc,อv,ิb,ืn,ทm,ม\,,ใ.,ฝ/]],
+    [[ฉC,ฮV,ฺB,์N,ฒ<,ฬ>,ฦ?]],
+}, ",")
 
 -- Optional untracked machine-local override (~/.config/nvim/local.lua)
 local local_cfg = vim.fn.stdpath("config") .. "/local.lua"

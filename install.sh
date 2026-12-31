@@ -15,20 +15,20 @@ Options:
 EOF
 }
 
-while (( $# > 0 )); do
+while (($# > 0)); do
     case "$1" in
-        --packages)
-            INSTALL_PACKAGES=1
-            ;;
-        -h|--help)
-            usage
-            exit 0
-            ;;
-        *)
-            printf 'Unknown option: %s\n' "$1" >&2
-            usage >&2
-            exit 2
-            ;;
+    --packages)
+        INSTALL_PACKAGES=1
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
     esac
     shift
 done
@@ -48,15 +48,15 @@ install_packages() {
         line="${line#"${line%%[![:space:]]*}"}"
         line="${line%"${line##*[![:space:]]}"}"
         [[ -n "$line" ]] && pkgs+=("$line")
-    done < "$pkg_file"
+    done <"$pkg_file"
 
-    if (( ${#pkgs[@]} == 0 )); then
+    if ((${#pkgs[@]} == 0)); then
         printf 'No packages listed in %s\n' "$pkg_file"
         return 0
     fi
 
     local -a apt_cmd=(apt-get)
-    if (( EUID != 0 )); then
+    if ((EUID != 0)); then
         apt_cmd=(sudo apt-get)
     fi
 
@@ -73,7 +73,7 @@ install_packages() {
         fi
     done
 
-    if (( ${#available_pkgs[@]} == 0 )); then
+    if ((${#available_pkgs[@]} == 0)); then
         printf 'No installable packages found in %s\n' "$pkg_file"
         return 0
     fi
@@ -105,7 +105,7 @@ link_file() {
     printf 'link    %s -> %s\n' "$dst" "$src"
 }
 
-if (( INSTALL_PACKAGES )); then
+if ((INSTALL_PACKAGES)); then
     install_packages
 fi
 
@@ -120,6 +120,7 @@ if [[ "$(stat -c '%a' "$DOTFILES_DIR/config/ssh/config" 2>/dev/null || true)" !=
     chmod 600 "$DOTFILES_DIR/config/ssh/config"
 fi
 link_file "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
+link_file "$DOTFILES_DIR/config/fontconfig/65-thai.conf" "$HOME/.config/fontconfig/conf.d/65-thai.conf"
 link_file "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
 link_file "$DOTFILES_DIR/config/nvim/init.lua" "$HOME/.config/nvim/init.lua"
 link_file "$DOTFILES_DIR/config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf"

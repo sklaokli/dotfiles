@@ -1,5 +1,8 @@
 curl
 fd-find
+fonts-noto-core
+fonts-tlwg-mono-ttf
+fonts-tlwg-typo-ttf
 fzf
 gh
 ghostty

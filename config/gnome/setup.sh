@@ -15,7 +15,9 @@ Applies keyboard-only GNOME workspace shortcuts and minimal desktop polish:
     Super+q           Close window
     Super+f           Toggle fullscreen
     Super+m           Toggle maximize
+    Alt+Shift         Toggle English (US) / Thai (Kedmanee) keyboard layout
   Desktop polish:
+    - Per-window keyboard language memory (English US + Thai Kedmanee)
     - Disable Ubuntu Dock and Desktop Icons (Super still opens native overview)
     - Disable animations for instant workspace switching
     - Dark mode, 24h clock with weekday, battery %, Catppuccin Mocha fallback bg
@@ -27,18 +29,18 @@ EOF
 }
 
 RESET=0
-while (( $# > 0 )); do
+while (($# > 0)); do
     case "$1" in
-        --reset) RESET=1 ;;
-        -h|--help)
-            usage
-            exit 0
-            ;;
-        *)
-            printf 'Unknown option: %s\n' "$1" >&2
-            usage >&2
-            exit 2
-            ;;
+    --reset) RESET=1 ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
     esac
     shift
 done
@@ -60,7 +62,7 @@ toggle_ext() {
     fi
 }
 
-if (( RESET )); then
+if ((RESET)); then
     gsettings reset org.gnome.mutter dynamic-workspaces
     gsettings reset org.gnome.desktop.wm.preferences num-workspaces
     if has_schema org.gnome.shell.extensions.dash-to-dock; then
@@ -75,6 +77,10 @@ if (( RESET )); then
     gsettings reset org.gnome.desktop.wm.keybindings toggle-fullscreen
     gsettings reset org.gnome.desktop.wm.keybindings toggle-maximized
     gsettings reset org.gnome.settings-daemon.plugins.media-keys terminal
+
+    gsettings reset org.gnome.desktop.input-sources sources
+    gsettings reset org.gnome.desktop.input-sources xkb-options
+    gsettings reset org.gnome.desktop.input-sources per-window
 
     gsettings reset org.gnome.desktop.interface enable-animations
     gsettings reset org.gnome.desktop.interface clock-show-weekday
@@ -106,6 +112,11 @@ gsettings set org.gnome.desktop.wm.keybindings close "['<Super>q', '<Alt>F4']"
 gsettings set org.gnome.desktop.wm.keybindings toggle-fullscreen "['<Super>f']"
 gsettings set org.gnome.desktop.wm.keybindings toggle-maximized "['<Super>m', '<Alt>F10']"
 gsettings set org.gnome.settings-daemon.plugins.media-keys terminal "['<Super>Return', '<Primary><Alt>t']"
+
+# --- Input sources (English US + Thai Kedmanee, Alt+Shift toggle, per-window) ---
+gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('xkb', 'th')]"
+gsettings set org.gnome.desktop.input-sources xkb-options "['grp:alt_shift_toggle']"
+gsettings set org.gnome.desktop.input-sources per-window true
 
 # --- Minimal desktop polish ---
 toggle_ext disable ubuntu-dock@ubuntu.com
