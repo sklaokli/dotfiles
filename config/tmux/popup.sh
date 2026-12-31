@@ -14,27 +14,6 @@ copy_text() {
     fi
 }
 
-cmd_project() {
-    local dir name
-    dir=$(
-        for d in "$WORKSPACE_DIR"/src/*/ "$WORKSPACE_DIR/notes" "$WORKSPACE_DIR/scratch"; do
-            [[ -d "$d" ]] || continue
-            d="${d%/}"
-            printf '%s\t%s\n' "$d" "${d##*/}"
-        done | fzf --reverse --delimiter=$'\t' --with-nth=2 --prompt="Project ❯ " | cut -f1 || true
-    )
-    [[ -n "$dir" ]] || return 0
-    name="$(basename -- "$dir" | tr '.: ' '---')"
-    if [[ -n "${TMUX:-}" ]]; then
-        if ! tmux has-session -t "=$name" 2>/dev/null; then
-            tmux new-session -ds "$name" -c "$dir"
-        fi
-        tmux switch-client -t "=$name"
-    else
-        exec tmux new-session -As "$name" -c "$dir"
-    fi
-}
-
 cmd_git() {
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         local repo
@@ -60,11 +39,10 @@ cmd_git() {
 }
 
 case "${1:-}" in
-project) cmd_project ;;
 git) cmd_git ;;
 _copy) copy_text "${2:-}" ;;
 *)
-    printf 'Usage: %s {project|git}\n' "$0" >&2
+    printf 'Usage: %s git\n' "$0" >&2
     exit 2
     ;;
 esac
