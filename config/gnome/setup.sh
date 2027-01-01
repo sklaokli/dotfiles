@@ -20,7 +20,7 @@ Applies keyboard-only GNOME workspace shortcuts and minimal desktop polish:
     - Per-window keyboard language memory (English US + Thai Kedmanee)
     - Disable Ubuntu Dock and Desktop Icons (Super still opens native overview)
     - Disable animations for instant workspace switching
-    - Dark mode, 24h clock with weekday, battery %, JetBrains Mono monospace, Catppuccin Mocha fallback bg
+    - Dark mode + purple accent, centered new windows, 24h clock with weekday, battery %, JetBrains Mono monospace
 
 Options:
   --reset             Restore Ubuntu/GNOME default values
@@ -64,6 +64,7 @@ toggle_ext() {
 
 if ((RESET)); then
     gsettings reset org.gnome.mutter dynamic-workspaces
+    gsettings reset org.gnome.mutter center-new-windows
     gsettings reset org.gnome.desktop.wm.preferences num-workspaces
     if has_schema org.gnome.shell.extensions.dash-to-dock; then
         gsettings reset org.gnome.shell.extensions.dash-to-dock hot-keys
@@ -83,6 +84,9 @@ if ((RESET)); then
     gsettings reset org.gnome.desktop.input-sources per-window
 
     gsettings reset org.gnome.desktop.interface enable-animations
+    gsettings reset org.gnome.desktop.interface accent-color
+    gsettings reset org.gnome.desktop.interface gtk-theme
+    gsettings reset org.gnome.desktop.interface icon-theme
     gsettings reset org.gnome.desktop.interface clock-show-weekday
     gsettings reset org.gnome.desktop.interface show-battery-percentage
     gsettings reset org.gnome.desktop.interface monospace-font-name
@@ -122,8 +126,12 @@ gsettings set org.gnome.desktop.input-sources per-window true
 # --- Minimal desktop polish ---
 toggle_ext disable ubuntu-dock@ubuntu.com
 toggle_ext disable ding@rastersoft.com
+gsettings set org.gnome.mutter center-new-windows true
 gsettings set org.gnome.desktop.interface enable-animations false
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+gsettings set org.gnome.desktop.interface accent-color 'purple'
+gsettings set org.gnome.desktop.interface gtk-theme 'Yaru-purple-dark'
+gsettings set org.gnome.desktop.interface icon-theme 'Yaru-purple-dark'
 gsettings set org.gnome.desktop.interface clock-format '24h'
 gsettings set org.gnome.desktop.interface clock-show-weekday true
 gsettings set org.gnome.desktop.interface show-battery-percentage true
