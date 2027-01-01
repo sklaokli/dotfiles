@@ -318,6 +318,11 @@ elif type -P batcat >/dev/null 2>&1; then
     export MANROFFOPT='-c'
 fi
 
+# git-delta: syntax-highlighted git diffs (safe fallback to less when delta isn't installed)
+if type -P delta >/dev/null 2>&1; then
+    export GIT_PAGER='delta'
+fi
+
 # Readline ergonomics: case-insensitive single-Tab completion & Up/Down prefix history search
 if [[ -t 0 ]]; then
     bind 'set completion-ignore-case on'

@@ -11,6 +11,12 @@
 	autoStash = true
 [diff]
 	algorithm = histogram
+	colorMoved = default
+[delta]
+	dark = true
+	navigate = true
+	line-numbers = true
+	syntax-theme = ansi
 [merge]
 	conflictStyle = zdiff3
 [rerere]
