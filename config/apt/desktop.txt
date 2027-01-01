@@ -4,6 +4,7 @@ fonts-noto-core
 fonts-tlwg-mono-ttf
 fonts-tlwg-typo-ttf
 ghostty
+imagemagick
 keyd
 mpv
 wl-clipboard
