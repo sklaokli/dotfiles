@@ -19,8 +19,8 @@ Applies keyboard-only GNOME workspace shortcuts and minimal desktop polish:
   Desktop polish:
     - Per-window keyboard language memory (English US + Thai Kedmanee)
     - Disable Ubuntu Dock and Desktop Icons (Super still opens native overview)
-    - Disable animations for instant workspace switching
-    - Dark mode, 24h clock with weekday, battery %, Catppuccin Mocha fallback bg
+    - Disable animations (including tiling) for instant window/workspace switching
+    - Dark mode, 24h clock with weekday, battery %, JetBrains Mono monospace, 6px tiling gaps
 
 Options:
   --reset             Restore Ubuntu/GNOME default values
@@ -85,7 +85,17 @@ if ((RESET)); then
     gsettings reset org.gnome.desktop.interface enable-animations
     gsettings reset org.gnome.desktop.interface clock-show-weekday
     gsettings reset org.gnome.desktop.interface show-battery-percentage
+    gsettings reset org.gnome.desktop.interface monospace-font-name
     gsettings reset org.gnome.desktop.background primary-color
+    if has_schema org.gnome.shell.extensions.tiling-assistant; then
+        gsettings reset org.gnome.shell.extensions.tiling-assistant enable-tile-animations
+        gsettings reset org.gnome.shell.extensions.tiling-assistant enable-untile-animations
+        gsettings reset org.gnome.shell.extensions.tiling-assistant window-gap
+        gsettings reset org.gnome.shell.extensions.tiling-assistant screen-top-gap
+        gsettings reset org.gnome.shell.extensions.tiling-assistant screen-bottom-gap
+        gsettings reset org.gnome.shell.extensions.tiling-assistant screen-left-gap
+        gsettings reset org.gnome.shell.extensions.tiling-assistant screen-right-gap
+    fi
     toggle_ext enable ubuntu-dock@ubuntu.com
     toggle_ext enable ding@rastersoft.com
     printf 'Reset GNOME desktop and keybindings to defaults.\n'
@@ -126,6 +136,18 @@ gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface clock-format '24h'
 gsettings set org.gnome.desktop.interface clock-show-weekday true
 gsettings set org.gnome.desktop.interface show-battery-percentage true
+gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 11'
 gsettings set org.gnome.desktop.background primary-color '#1e1e2e'
+
+# --- Instant tiling with subtle 6px gaps (Ubuntu Tiling Assistant) ---
+if has_schema org.gnome.shell.extensions.tiling-assistant; then
+    gsettings set org.gnome.shell.extensions.tiling-assistant enable-tile-animations false
+    gsettings set org.gnome.shell.extensions.tiling-assistant enable-untile-animations false
+    gsettings set org.gnome.shell.extensions.tiling-assistant window-gap 6
+    gsettings set org.gnome.shell.extensions.tiling-assistant screen-top-gap 6
+    gsettings set org.gnome.shell.extensions.tiling-assistant screen-bottom-gap 6
+    gsettings set org.gnome.shell.extensions.tiling-assistant screen-left-gap 6
+    gsettings set org.gnome.shell.extensions.tiling-assistant screen-right-gap 6
+fi
 
 printf 'Applied GNOME shortcuts and minimal desktop settings.\n'

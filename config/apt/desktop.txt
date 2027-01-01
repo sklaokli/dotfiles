@@ -1,4 +1,5 @@
 foliate
+fonts-jetbrains-mono
 fonts-noto-core
 fonts-tlwg-mono-ttf
 fonts-tlwg-typo-ttf
