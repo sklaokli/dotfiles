@@ -5,6 +5,7 @@
 # Theme & font (uses Ghostty's built-in JetBrains Mono + Nerd Font symbols)
 theme = Catppuccin Mocha
 font-size = 12
+background-opacity = 0.90
 # Thai monospace fallback & extra vertical room so stacked vowels/tone marks don't clip
 font-codepoint-map = U+0E00-U+0E7F=Tlwg Typo
 adjust-cell-height = 15%
