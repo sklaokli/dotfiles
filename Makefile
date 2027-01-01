@@ -1,19 +1,25 @@
 .DEFAULT_GOAL := help
 
 SHELL := /usr/bin/env bash
-SHELL_SCRIPTS := install.sh config/gnome/setup.sh config/ufw/setup.sh
+SHELL_SCRIPTS := install.sh config/apps/install.sh config/gnome/setup.sh config/ufw/setup.sh
 BASH_CONFIGS := config/bash/.bashrc config/bash/.bash_aliases config/bash/.profile
 
-.PHONY: help install packages keyd gnome ufw lint fmt test-docker
+.PHONY: help install minimal full apps keyd gnome ufw lint fmt test-docker
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[1;36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-install: ## Link dotfiles into ~ (no sudo)
-	./install.sh
+install: ## Link all dotfiles into ~ (no sudo)
+	./install.sh --full
 
-packages: ## Install apt packages and link dotfiles (sudo)
-	./install.sh --packages
+minimal: ## Install CLI apt packages and link minimal dotfiles (sudo)
+	./install.sh --minimal --packages
+
+full: ## Install CLI + desktop apt packages and link all dotfiles (sudo)
+	./install.sh --full --packages
+
+apps: ## Install optional non-apt desktop apps (VS Code, LocalSend, Obsidian, Clipboard Indicator)
+	./config/apps/install.sh
 
 keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
 	sudo install -Dm644 config/keyd/default.conf /etc/keyd/default.conf
@@ -34,6 +40,6 @@ lint: ## Run bash -n, shellcheck, and XML check on scripts and configs
 fmt: ## Format shell scripts in place with shfmt
 	shfmt -i 4 -w $(SHELL_SCRIPTS)
 
-test-docker: ## Test install.sh --packages in a clean debian:trixie container
+test-docker: ## Test install.sh --minimal --packages in a clean debian:trixie container
 	docker run --rm -it -v "$(CURDIR):/root/dotfiles:ro" debian:trixie \
-		bash -c '/root/dotfiles/install.sh --packages && exec bash -l'
+		bash -c '/root/dotfiles/install.sh --minimal --packages && exec bash -l'

@@ -3,20 +3,31 @@ set -euo pipefail
 
 DOTFILES_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 BACKUP_SUFFIX=".bak.$(date +%Y%m%d%H%M%S)"
+PROFILE="full"
 INSTALL_PACKAGES=0
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--packages] [-h|--help]
+Usage: ./install.sh [--minimal | --full] [--packages] [-h|--help]
+
+Profiles:
+  --minimal    CLI-only dotfiles (Bash, Git, SSH, Neovim, tmux) and minimal apt list
+  --full       All dotfiles: CLI + desktop (Ghostty, fonts, XDG, Firefox) [default]
 
 Options:
-  --packages   Install apt packages from config/apt/packages.txt before linking dotfiles
+  --packages   Install apt packages for the selected profile before linking dotfiles
   -h, --help   Show this help message
 EOF
 }
 
 while (($# > 0)); do
     case "$1" in
+    --minimal)
+        PROFILE="minimal"
+        ;;
+    --full)
+        PROFILE="full"
+        ;;
     --packages)
         INSTALL_PACKAGES=1
         ;;
@@ -33,9 +44,8 @@ while (($# > 0)); do
     shift
 done
 
-install_packages() {
-    local pkg_file="$DOTFILES_DIR/config/apt/packages.txt"
-    local -a pkgs=()
+read_pkg_file() {
+    local pkg_file="$1"
     local line
 
     if [[ ! -f "$pkg_file" ]]; then
@@ -49,9 +59,18 @@ install_packages() {
         line="${line%"${line##*[![:space:]]}"}"
         [[ -n "$line" ]] && pkgs+=("$line")
     done <"$pkg_file"
+}
+
+install_packages() {
+    local -a pkgs=()
+
+    read_pkg_file "$DOTFILES_DIR/config/apt/minimal.txt"
+    if [[ "$PROFILE" == "full" ]]; then
+        read_pkg_file "$DOTFILES_DIR/config/apt/desktop.txt"
+    fi
 
     if ((${#pkgs[@]} == 0)); then
-        printf 'No packages listed in %s\n' "$pkg_file"
+        printf 'No packages listed for profile: %s\n' "$PROFILE"
         return 0
     fi
 
@@ -74,7 +93,7 @@ install_packages() {
     done
 
     if ((${#available_pkgs[@]} == 0)); then
-        printf 'No installable packages found in %s\n' "$pkg_file"
+        printf 'No installable packages found for profile: %s\n' "$PROFILE"
         return 0
     fi
 
@@ -153,6 +172,7 @@ if ((INSTALL_PACKAGES)); then
     install_packages
 fi
 
+# --- Minimal (CLI) dotfiles ---
 link_file "$DOTFILES_DIR/config/bash/.bashrc" "$HOME/.bashrc"
 link_file "$DOTFILES_DIR/config/bash/.bash_aliases" "$HOME/.bash_aliases"
 link_file "$DOTFILES_DIR/config/bash/.profile" "$HOME/.profile"
@@ -164,10 +184,14 @@ if [[ "$(stat -c '%a' "$DOTFILES_DIR/config/ssh/config" 2>/dev/null || true)" !=
     chmod 600 "$DOTFILES_DIR/config/ssh/config"
 fi
 link_file "$DOTFILES_DIR/config/ssh/config" "$HOME/.ssh/config"
-link_file "$DOTFILES_DIR/config/fontconfig/65-thai.conf" "$HOME/.config/fontconfig/conf.d/65-thai.conf"
-link_file "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
 link_file "$DOTFILES_DIR/config/nvim/init.lua" "$HOME/.config/nvim/init.lua"
 link_file "$DOTFILES_DIR/config/nvim/lua" "$HOME/.config/nvim/lua"
 link_file "$DOTFILES_DIR/config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf"
-link_file "$DOTFILES_DIR/config/xdg/xdg-terminals.list" "$HOME/.config/xdg/xdg-terminals.list"
-link_firefox_user_js
+
+# --- Full (Desktop) dotfiles ---
+if [[ "$PROFILE" == "full" ]]; then
+    link_file "$DOTFILES_DIR/config/fontconfig/65-thai.conf" "$HOME/.config/fontconfig/conf.d/65-thai.conf"
+    link_file "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
+    link_file "$DOTFILES_DIR/config/xdg/xdg-terminals.list" "$HOME/.config/xdg/xdg-terminals.list"
+    link_firefox_user_js
+fi
