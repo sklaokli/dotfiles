@@ -24,7 +24,7 @@ Bootstrap packages + dotfiles:
 ```bash
 make minimal          # CLI-only server / container (./install.sh --minimal --packages)
 make full             # Full desktop workstation   (./install.sh --full --packages)
-make apps             # Optional 3rd-party GUI apps (VS Code, LocalSend, Obsidian, Clipboard Indicator)
+make apps             # Optional 3rd-party GUI apps & GNOME extensions (VS Code, LocalSend, Obsidian, Clipboard Indicator, Caffeine, Blur My Shell)
 ```
 
 Run `make` (or `make help`) to list available targets (`install`, `minimal`, `full`, `apps`, `keyd`, `gnome`, `ufw`, `lint`, `fmt`, `test-docker`).
@@ -52,7 +52,7 @@ All managed configs and packages live under `config/`:
 | `config/ghostty/config` | `full` → `~/.config/ghostty/config` | Ghostty terminal config (Catppuccin Mocha, Thai monospace fallback, minimal chrome) |
 | `config/xdg/xdg-terminals.list` | `full` → `~/.config/xdg/xdg-terminals.list` | Default terminal order (`ghostty` → `Ptyxis` → `GNOME Terminal`) |
 | `config/apt/desktop.txt` | `full` *(via `--packages`)* | Extra desktop `apt` packages (`ghostty`, `keyd`, `mpv`, `foliate`, Thai fonts, `wl-clipboard`) |
-| `config/apps/install.sh` | *(via `make apps`)* | Idempotent installer for VS Code, LocalSend, Obsidian, Clipboard Indicator |
+| `config/apps/install.sh` | *(via `make apps`)* | Idempotent installer for VS Code, LocalSend, Obsidian, and GNOME extensions (Clipboard Indicator, Caffeine, Blur My Shell) |
 | `config/keyd/default.conf` | `/etc/keyd/default.conf` *(via `make keyd`)* | System-wide `Caps Lock` → `Esc` (tap) / `Ctrl` (hold) |
 | `config/gnome/setup.sh` | *(`gsettings` via `make gnome`)* | Keyboard-only GNOME workspaces (`Super+1..5`), US/Thai input (`Alt+Shift`), minimal polish |
 | `config/ufw/setup.sh` | *(`ufw` via `make ufw`)* | Baseline firewall (deny incoming, allow outgoing, LocalSend 53317) |
@@ -79,7 +79,7 @@ All managed configs and packages live under `config/`:
    exec bash -l
    ```
 4. **Optional post-install setup (desktop workstation):**
-   - Third-party GUI apps (VS Code, LocalSend, Obsidian, Clipboard Indicator): `make apps`
+   - Third-party GUI apps & GNOME extensions: `make apps`
    - System keymap (`Caps Lock` → `Esc`/`Ctrl`): `make keyd`
    - GNOME workspaces & desktop polish: `make gnome`
    - Baseline UFW firewall: `make ufw`

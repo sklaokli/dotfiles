@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional non-apt desktop apps installer (VS Code, LocalSend, Obsidian, Clipboard Indicator)
+# Optional non-apt desktop apps & GNOME extensions installer
 # Usage: ./config/apps/install.sh
 set -euo pipefail
 
@@ -7,11 +7,11 @@ usage() {
     cat <<'EOF'
 Usage: ./config/apps/install.sh [-h|--help]
 
-Idempotently installs third-party desktop apps not in standard apt repos:
+Idempotently installs third-party desktop apps & GNOME extensions not in apt:
   - VS Code (official Microsoft .deb, sets up apt repo)
   - LocalSend (official Snap)
   - Obsidian (official Snap, --classic)
-  - Clipboard Indicator (GNOME Shell extension)
+  - GNOME extensions: Clipboard Indicator, Caffeine, Blur My Shell
 
 Options:
   -h, --help   Show this help message
@@ -77,8 +77,8 @@ install_snap_pkg() {
     run_sudo snap install "$name" "$@"
 }
 
-install_clipboard_indicator() {
-    local uuid="clipboard-indicator@tudmotu.com"
+install_gnome_extension() {
+    local uuid="$1"
     local ext_dir="$HOME/.local/share/gnome-shell/extensions/$uuid"
 
     if ! command -v gnome-shell >/dev/null 2>&1 || ! command -v gnome-extensions >/dev/null 2>&1; then
@@ -131,4 +131,6 @@ install_clipboard_indicator() {
 install_vscode
 install_snap_pkg localsend
 install_snap_pkg obsidian --classic
-install_clipboard_indicator
+install_gnome_extension "clipboard-indicator@tudmotu.com"
+install_gnome_extension "caffeine@patapon.info"
+install_gnome_extension "blur-my-shell@aunetx"

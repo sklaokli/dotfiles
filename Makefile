@@ -18,7 +18,7 @@ minimal: ## Install CLI apt packages and link minimal dotfiles (sudo)
 full: ## Install CLI + desktop apt packages and link all dotfiles (sudo)
 	./install.sh --full --packages
 
-apps: ## Install optional non-apt desktop apps (VS Code, LocalSend, Obsidian, Clipboard Indicator)
+apps: ## Install optional non-apt desktop apps & GNOME extensions
 	./config/apps/install.sh
 
 keyd: ## Install /etc/keyd/default.conf and enable keyd service (sudo)
