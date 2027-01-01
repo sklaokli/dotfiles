@@ -307,11 +307,12 @@ export LESS='-iFRX'
 export LESSHISTFILE='-'
 
 # bat: inherit terminal ANSI palette (Catppuccin Mocha) and colorize man pages
-if command -v bat >/dev/null 2>&1; then
+# Use `type -P` so the `bat='batcat'` alias isn't matched for non-interactive `sh` in MANPAGER
+if type -P bat >/dev/null 2>&1; then
     export BAT_THEME='ansi'
     export MANPAGER="sh -c 'col -bx | bat -l man -p'"
     export MANROFFOPT='-c'
-elif command -v batcat >/dev/null 2>&1; then
+elif type -P batcat >/dev/null 2>&1; then
     export BAT_THEME='ansi'
     export MANPAGER="sh -c 'col -bx | batcat -l man -p'"
     export MANROFFOPT='-c'
